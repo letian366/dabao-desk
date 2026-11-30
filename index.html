@@ -843,6 +843,122 @@
       .hippo-step { grid-template-columns: 44px 1fr; }
       .hippo-step > button { grid-column: 1 / -1; width: 100%; }
     }
+
+    /* RPG Hero, Pet, Shop & Hippocampus Night Mine */
+    .emerald-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #E3F7E8, #D2F2DC);
+      border: 1.5px solid #8AD49E;
+      color: #1D6E35;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .hero-stage-card {
+      background: linear-gradient(160deg, #FFF7FA 0%, #F4FAFF 55%, #F2FBF1 100%);
+      border: 2px solid #EBD7EC;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .hero-canvas-box {
+      width: 220px;
+      height: 156px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #FFF0F6 58%, #E6F5E8 100%);
+      border: 2px dashed #DFC8E0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+      gap: 10px;
+    }
+    .shop-item {
+      border: 1.5px solid var(--border);
+      background: #FFFDF9;
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .shop-item.equipped {
+      border-color: var(--xp);
+      background: var(--xp-soft);
+      box-shadow: 0 3px 0 #89C887;
+    }
+    .shop-item.owned:not(.equipped) {
+      border-color: #C7DDF0;
+      background: #F8FCFF;
+    }
+    .avatar-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .avatar-pick {
+      border: 2px solid var(--border);
+      background: #FFFDF9;
+      border-radius: 14px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .avatar-pick.selected {
+      border-color: var(--xp);
+      background: var(--xp-soft);
+      box-shadow: 0 3px 0 #7CC37A;
+    }
+    .mine-zone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .mine-zone-btn {
+      border: 2px solid var(--border);
+      background: #FFFDF9;
+      border-radius: 14px;
+      padding: 12px 10px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .mine-zone-btn:hover { border-color: var(--sky); transform: translateY(-2px); }
+    .mine-zone-btn.selected {
+      border-color: #7D5BA6;
+      background: #F6F0FF;
+      box-shadow: 0 3px 0 #BFA6E0;
+    }
+    .mine-sleeping {
+      background: linear-gradient(135deg, #252242 0%, #372E61 60%, #4E3976 100%);
+      color: #F7F2FF;
+      border-radius: 16px;
+      padding: 16px 18px;
+      border: 2px solid #7E67B8;
+    }
+    @media (max-width: 720px) {
+      .mine-zone-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -852,18 +968,18 @@
   <div class="app-shell">
     <!-- Desktop Sidebar -->
     <aside class="sidebar">
-      <div class="profile-box">
+      <div class="profile-box" onclick="openHeroSetupModal()" style="cursor:pointer;" title="点击更换人物或修改冒险昵称">
         <div class="profile-avatar" id="sideAvatar"></div>
-        <div>
-          <div class="profile-name">大宝的樱花工作台</div>
-          <div class="profile-sub">四上 2022修订 · 会学玩家版</div>
+        <div style="min-width:0;flex:1;">
+          <div class="profile-name" id="sideHeroName">大宝的樱花工作台</div>
+          <div class="profile-sub" id="sideHeroSub">四上 2022修订 · 点此换角改名</div>
         </div>
       </div>
 
-      <div class="xp-mini" onclick="switchTab('growth')" title="查看樱花基地与成就墙">
+      <div class="xp-mini" onclick="switchTab('growth')" title="进入冒险小屋：装扮、宠物、商店与樱花基地">
         <div class="xp-mini-top">
-          <span id="sideBaseName">樱花树苗营地</span>
-          <span class="mono" style="color:var(--xp-dark);">Lv.<span id="sideLv">1</span></span>
+          <span id="sideBaseName">冒险家 Lv.1</span>
+          <span class="emerald-pill mono" style="padding:2px 8px;font-size:11px;">◆ <span id="sideEmeralds">0</span></span>
         </div>
         <div class="xp-track"><div class="xp-fill" id="sideXpFill" style="width:0%"></div></div>
         <div style="font-size:11px;color:var(--ink-muted);margin-top:5px;display:flex;justify-content:space-between;">
@@ -884,11 +1000,11 @@
     <main class="main">
       <!-- Mobile Top Bar -->
       <div class="mobile-topbar">
-        <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="openHeroSetupModal()">
           <div id="mobileAvatar"></div>
           <div>
-            <div style="font-weight:900;font-size:14.5px;">大宝的樱花工作台</div>
-            <div class="mono" style="font-size:11.5px;color:var(--xp-dark);font-weight:800;" id="mobileXpStatus">Lv.1 · 0 XP</div>
+            <div style="font-weight:900;font-size:14.5px;" id="mobileHeroName">大宝的樱花工作台</div>
+            <div class="mono" style="font-size:11.5px;color:var(--xp-dark);font-weight:800;" id="mobileXpStatus">Lv.1 · 0 XP · ◆0</div>
           </div>
         </div>
         <div style="display:flex;gap:6px;">
@@ -947,6 +1063,8 @@
                 </div>
               </div>
               <div class="hippo-flow" id="hippoSlots"></div>
+              <!-- Hippocampus Night Mining Expedition -->
+              <div id="nightMineCard" style="margin-top:16px;padding-top:14px;border-top:1.5px dashed var(--border-strong);"></div>
             </div>
 
             <div class="stack" style="gap:16px;">
@@ -1199,6 +1317,46 @@
       <!-- ==================== PAGE 6: BASE & ACHIEVEMENTS ==================== -->
       <section id="page-growth" class="page">
         <div class="stack">
+          <!-- Adventure Wardrobe + Pet House + Emerald Shop -->
+          <div class="grid-asym">
+            <div class="card hero-stage-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap;">
+                <span class="tag tag-cherry mono" id="heroStageLvTag">冒险家 Lv.1</span>
+                <span class="emerald-pill mono">绿宝石 ◆ <span id="heroStageEmeralds">0</span></span>
+              </div>
+              <div class="hero-canvas-box" id="heroStageCanvas"></div>
+              <div>
+                <div style="font-size:19px;font-weight:900;color:var(--ink);" id="heroStageName">樱花小冒险家</div>
+                <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;" id="heroStageEquipSummary">头饰：无 · 衣服：冒险者初始装 · 宠物：暂无</div>
+              </div>
+              <div style="width:100%;max-width:290px;">
+                <div class="xp-track" style="height:11px;"><div class="xp-fill" id="heroLvBar" style="width:0%"></div></div>
+                <div class="mono" style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;" id="heroLvNextText">再攒 60 XP 升至 Lv.2，免费领宠物礼盒！</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <button class="btn btn-soft btn-sm" onclick="openHeroSetupModal()">更换人物 / 改昵称</button>
+                <button class="btn btn-xp btn-sm" id="pendingGiftBtn" style="display:none;" onclick="openPendingLevelGift()">领取升级礼盒</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div>
+                  <div class="card-title">冒险家换装间 & 绿宝石小卖部</div>
+                  <div class="card-sub">打卡、升级、海马体夜间挖矿都能赚绿宝石；部分稀有道具只能靠升级或挖矿掉落！</div>
+                </div>
+              </div>
+              <div class="filter-bar" id="shopCatTabs" style="margin-bottom:12px;">
+                <button class="pill-tab active" data-shop-cat="hat" onclick="setShopCat('hat')">头饰</button>
+                <button class="pill-tab" data-shop-cat="outfit" onclick="setShopCat('outfit')">衣服</button>
+                <button class="pill-tab" data-shop-cat="gear" onclick="setShopCat('gear')">装备</button>
+                <button class="pill-tab" data-shop-cat="pet" onclick="setShopCat('pet')">萌宠</button>
+                <button class="pill-tab" data-shop-cat="petGear" onclick="setShopCat('petGear')">宠物配饰</button>
+              </div>
+              <div class="shop-grid" id="shopGrid"></div>
+            </div>
+          </div>
+
           <div class="grid-asym">
             <!-- MC Cherry Base Evolution -->
             <div class="card base-stage">
@@ -1432,6 +1590,80 @@
       </div>
       <div id="wpModalWords" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:46vh;overflow-y:auto;padding:2px;"></div>
       <div id="wpModalActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);"></div>
+    </div>
+  </div>
+
+  <!-- Hero Creation / Profile Setup Modal -->
+  <div class="modal-backdrop" id="heroSetupModal">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <div class="card-title">选择你的冒险家人物</div>
+          <div class="card-sub">挑一位《我的世界》像素伙伴并取个酷炫昵称（升级可换衣服、领萌宠、派去夜间挖矿！）</div>
+        </div>
+        <button class="btn btn-soft btn-sm" id="heroSetupCloseBtn" onclick="closeModal('heroSetupModal')">关闭</button>
+      </div>
+      <div class="avatar-pick-grid" id="heroAvatarPicker" style="margin-bottom:14px;"></div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12.5px;font-weight:800;color:var(--ink-muted);margin-bottom:6px;">给你的小冒险家取个昵称（请用酷炫昵称，不填真名）</label>
+        <input class="input" id="heroNicknameInput" maxlength="12" placeholder="例如：樱花小狐狸 / 星光骑士 / 钻石大宝" />
+      </div>
+      <button class="btn btn-xp" style="width:100%;" onclick="saveHeroSetup()">确认出发！进入樱花工作台</button>
+    </div>
+  </div>
+
+  <!-- Level Up Gift Modal -->
+  <div class="modal-backdrop" id="levelUpModal">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div>
+          <div class="tag tag-xp mono" id="lvUpBadge" style="margin-bottom:4px;">LEVEL UP!</div>
+          <div class="card-title" id="lvUpTitle">恭喜升级！挑一份专属升级奖励吧</div>
+          <div class="card-sub" id="lvUpSub">不仅送上绿宝石奖励，还能免费 3 选 1 领走一件装扮或萌宠！</div>
+        </div>
+      </div>
+      <div class="shop-grid" id="lvUpChoices" style="margin:12px 0;"></div>
+      <button class="btn btn-soft btn-sm" style="width:100%;" onclick="closeModal('levelUpModal')">稍后再挑（礼盒会保留在冒险小屋）</button>
+    </div>
+  </div>
+
+  <!-- Night Mining Goodnight Modal -->
+  <div class="modal-backdrop" id="mineNightModal">
+    <div class="modal-box" style="max-width:460px;text-align:center;">
+      <div class="mine-sleeping" style="margin-bottom:14px;">
+        <div style="font-size:12px;letter-spacing:1px;opacity:0.85;margin-bottom:6px;">海马体夜间矿洞 · 已出发</div>
+        <div id="mineNightHeroSvg" style="display:flex;justify-content:center;margin:6px 0;"></div>
+        <div style="font-size:18px;font-weight:900;margin-top:6px;" id="mineNightTitle">小冒险家已提灯下矿啦！</div>
+        <p style="font-size:13px;opacity:0.92;margin-top:6px;line-height:1.6;" id="mineNightDesc">
+          现在可以放心关灯睡觉啦！你睡得越香，海马体越卖力干活。明天早上 06:30 以后打开工作台，就能收满一整车宝藏！
+        </p>
+      </div>
+      <button class="btn btn-xp" style="width:100%;" onclick="closeModal('mineNightModal')">晚安！关灯睡觉去</button>
+    </div>
+  </div>
+
+  <!-- Morning 06:30+ Mine Harvest Modal -->
+  <div class="modal-backdrop" id="mineHarvestModal">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <div class="tag tag-xp mono" style="margin-bottom:4px;">早安大丰收 · 06:30 已出矿</div>
+          <div class="card-title" id="harvestTitle">哎呀！昨晚你的海马体干了一整晚！</div>
+          <div class="card-sub" id="harvestSub">不但把昨晚背的单词和作文招式存进了大脑，还满载而归带回一车宝藏：</div>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="closeModal('mineHarvestModal')">先放着</button>
+      </div>
+      <div id="harvestLootPreview" style="padding:14px;border-radius:14px;background:var(--xp-soft);border:1.5px solid #A8DAA6;margin-bottom:12px;"></div>
+      <div style="padding:12px 14px;border-radius:14px;background:#FFF8EC;border:1.5px dashed #E5B975;margin-bottom:14px;">
+        <div style="font-weight:900;font-size:13.5px;color:#825318;">海马体晨起暴击宝箱（二选一收获方式）</div>
+        <div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;line-height:1.5;">
+          和爸爸做完 <strong>3 分钟晨起口头快问快答</strong>，就能撬开暴击宝箱，额外爆出<strong>随机装扮 / 宠物道具</strong>并同步打勾今日晨起任务！
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-xp" onclick="claimMineReward(true)">已完成晨起 3 分钟抽查！开暴击宝箱领全部奖励</button>
+        <button class="btn btn-soft btn-sm" onclick="claimMineReward(false)">先只领基础绿宝石（稍后再抽查）</button>
+      </div>
     </div>
   </div>
 
@@ -1695,7 +1927,7 @@
       { id: 'knowledge', label: '附魔图书馆', short: '宝库', icon: 'book' },
       { id: 'errors', label: '错题熔炉本', short: '熔炉', icon: 'furnace' },
       { id: 'quiz', label: '5分钟小测', short: '小测', icon: 'sword' },
-      { id: 'growth', label: '基地与成就', short: '基地', icon: 'cherryTree' }
+      { id: 'growth', label: '冒险小屋', short: '小屋', icon: 'cherryTree' }
     ];
 
     /* =========================================================================
@@ -1950,11 +2182,22 @@
     }
 
     function addXp(amount, savedDelta, msg) {
+      ensureHeroState();
+      const prevLv = getHeroLevelInfo(state.xp).lv;
       state.xp = Math.max(0, state.xp + amount);
       state.savedMins = Math.max(0, (state.savedMins || 0) + (savedDelta || 0));
-      if (amount > 0) recordTodayActive();
+      if (amount > 0) {
+        recordTodayActive();
+        const emGain = Math.max(5, Math.round(amount * 0.6));
+        state.hero.emeralds = (state.hero.emeralds || 0) + emGain;
+      }
+      const nextLv = getHeroLevelInfo(state.xp).lv;
+      if (nextLv > prevLv) {
+        onHeroLevelUp(prevLv, nextLv);
+      }
       saveState();
       renderHeaderAndBase();
+      renderHeroWardrobeAndShop();
       if (msg) showToast(msg);
       if (amount > 0) {
         playXpSound();
@@ -2097,27 +2340,41 @@
     }
 
     function renderHeaderAndBase() {
+      ensureHeroState();
       const { stage, idx } = getBaseStage();
-      const pct = Math.min(100, Math.round(((state.xp - stage.min) / Math.max(1, stage.next - stage.min)) * 100));
+      const heroLv = getHeroLevelInfo(state.xp);
+      const basePct = Math.min(100, Math.round(((state.xp - stage.min) / Math.max(1, stage.next - stage.min)) * 100));
+      const heroName = state.hero.name || '樱花小冒险家';
+      const em = state.hero.emeralds || 0;
 
-      document.getElementById('sideBaseName').textContent = stage.name;
-      document.getElementById('sideLv').textContent = stage.lv;
-      document.getElementById('sideXpFill').style.width = pct + '%';
+      const sideNameEl = document.getElementById('sideHeroName');
+      const mobileNameEl = document.getElementById('mobileHeroName');
+      if (sideNameEl) sideNameEl.textContent = heroName;
+      if (mobileNameEl) mobileNameEl.textContent = heroName;
+      const sideAv = document.getElementById('sideAvatar');
+      const mobAv = document.getElementById('mobileAvatar');
+      if (sideAv) sideAv.innerHTML = renderHeroSceneSvg(state.hero, 44, true);
+      if (mobAv) mobAv.innerHTML = renderHeroSceneSvg(state.hero, 36, true);
+
+      document.getElementById('sideBaseName').textContent = `冒险家 Lv.${heroLv.lv}`;
+      const sideEm = document.getElementById('sideEmeralds');
+      if (sideEm) sideEm.textContent = em;
+      document.getElementById('sideXpFill').style.width = heroLv.pct + '%';
       document.getElementById('sideXpText').textContent = `${state.xp} XP`;
       document.getElementById('sideSavedMins').textContent = `已省 ${state.savedMins} 分钟`;
-      document.getElementById('mobileXpStatus').textContent = `Lv.${stage.lv} ${stage.name} · ${state.xp} XP`;
+      document.getElementById('mobileXpStatus').textContent = `Lv.${heroLv.lv} · ${state.xp} XP · ◆${em}`;
       document.getElementById('heroSavedTag').textContent = `累计已省自由时间 ${state.savedMins} 分钟`;
       document.getElementById('heroStreakTag').textContent = `已打卡 ${state.activeDates.length} 天`;
       document.getElementById('homePendingErr').textContent = state.errors.filter(e => !e.sealed).length;
 
-      // Growth Page
+      // Growth Page Base
       document.getElementById('baseVisualSvg').innerHTML = renderBaseVisual(idx);
       document.getElementById('growthBaseName').textContent = `Lv.${stage.lv} ${stage.name}`;
       const diff = Math.max(0, stage.next - state.xp);
       document.getElementById('growthBaseNext').textContent = diff > 0
         ? `再攒 ${diff} XP，即可解锁下一阶段樱花基地建筑！`
         : '恭喜大宝！已建成最高等级「星光钻石樱花城堡」！';
-      document.getElementById('growthXpBar').style.width = pct + '%';
+      document.getElementById('growthXpBar').style.width = basePct + '%';
       document.getElementById('gXp').textContent = state.xp;
       document.getElementById('gDays').textContent = state.activeDates.length;
       document.getElementById('gBadges').textContent = state.unlockedAch.length;
@@ -3845,14 +4102,655 @@
       `;
     }
 
+    /* =========================================================================
+       7. 冒险家人物创建 · 升级礼盒 · 实时像素换装 & 萌宠 · 绿宝石商店 · 06:30 海马体夜间矿洞
+    ========================================================================= */
+    const HERO_AVATARS = [
+      { id: 'alex', name: '樱花艾莉克丝', desc: '活力橘发 · 樱花林探索家', hair: '#C86A36', skin: '#F5CCA8', eye: '#3C7A3D', baseShirt: '#6BBF59' },
+      { id: 'steve', name: '森林史蒂夫', desc: '稳重棕发 · 方块建筑师', hair: '#4A3122', skin: '#E5B48C', eye: '#3B4DA8', baseShirt: '#3FA4B8' },
+      { id: 'mage', name: '星光小法师', desc: '梦幻紫发 · 附魔书守护者', hair: '#7D5BA6', skin: '#F9D8C0', eye: '#8C44C2', baseShirt: '#8A67C7' },
+      { id: 'crafter', name: '红石小工匠', desc: '灵动黑发 · 发明小天才', hair: '#2D2B38', skin: '#F3C7A3', eye: '#C94E5A', baseShirt: '#D6675A' }
+    ];
+
+    const HERO_LEVELS = [0, 60, 140, 240, 360, 500, 660, 840, 1040, 1260, 1500, 1760, 2050, 2360, 2700];
+
+    const SHOP_ITEMS = [
+      // 头饰 hat
+      { id: 'hat-none', cat: 'hat', name: '清爽无头饰', price: 0, desc: '展示自然发型', color: '#E8DFD1' },
+      { id: 'hat-cherry', cat: 'hat', name: '樱花花环', price: 35, desc: '粉嫩樱花编织的治愈花环', color: '#F29CB8' },
+      { id: 'hat-bear', cat: 'hat', name: '毛绒小熊耳罩', price: 55, desc: '软萌暖暖的方块小熊耳罩', color: '#B57B4C' },
+      { id: 'hat-mage', cat: 'hat', name: '星光法师帽', price: 85, desc: '缀满星星的魔法尖顶帽', color: '#7D5BA6' },
+      { id: 'hat-diamond', cat: 'hat', name: '附魔钻石头盔', price: 130, desc: '学霸副本顶级防护头盔', color: '#5FD3E5' },
+      { id: 'hat-crown', cat: 'hat', name: '下界星光皇冠', price: 0, rare: true, desc: '【矿洞/升级限定】闪耀王者金冠', color: '#F5C445' },
+
+      // 衣服 outfit
+      { id: 'out-default', cat: 'outfit', name: '冒险者初始装', price: 0, desc: '轻便耐脏的经典方块衫', color: '#6BBF59' },
+      { id: 'out-cherry', cat: 'outfit', name: '樱花学院风', price: 45, desc: '粉白配色的温柔樱花校服', color: '#F4A6BF' },
+      { id: 'out-forest', cat: 'outfit', name: '翡翠森林披风', price: 75, desc: '会随风飘动的翡翠绿披风', color: '#47A86A' },
+      { id: 'out-iron', cat: 'outfit', name: '闪亮铁甲战衣', price: 110, desc: '防御力拉满的银白铁甲', color: '#B5C2CC' },
+      { id: 'out-star', cat: 'outfit', name: '星夜魔法礼服', price: 150, desc: '缀着星尘的深蓝渐变礼服', color: '#4C5DA6' },
+      { id: 'out-diamond', cat: 'outfit', name: '附魔钻石战袍', price: 0, rare: true, desc: '【矿洞/升级限定】流光溢彩钻石甲', color: '#48C7DB' },
+
+      // 手持装备 gear
+      { id: 'gear-woodpick', cat: 'gear', name: '橡木小矿镐', price: 0, desc: '新手必备的挖矿小木镐', color: '#A97848' },
+      { id: 'gear-book', cat: 'gear', name: '发光附魔书', price: 40, desc: '自带紫色光晕的记忆宝典', color: '#9D6CE0' },
+      { id: 'gear-sword', cat: 'gear', name: '铁剑', price: 65, desc: '专门用来封印错题怪的铁剑', color: '#BCC6CE' },
+      { id: 'gear-wand', cat: 'gear', name: '樱花魔法杖', price: 95, desc: '轻轻一挥就能爆出好词好句', color: '#F28EB1' },
+      { id: 'gear-dpick', cat: 'gear', name: '钻石神镐', price: 140, desc: '夜间挖矿气场加倍的钻石镐', color: '#53D6EA' },
+      { id: 'gear-starlamp', cat: 'gear', name: '下界之星提灯', price: 0, rare: true, desc: '【矿洞/升级限定】照亮整片夜空', color: '#FFE07D' },
+
+      // 萌宠 pet
+      { id: 'pet-none', cat: 'pet', name: '暂不带宠物', price: 0, desc: '独自轻装上阵', color: '#E8DFD1' },
+      { id: 'pet-fox', cat: 'pet', name: '樱花小狐狸', price: 60, desc: '最爱在樱花树下打盹的方块小狐狸', color: '#F39453' },
+      { id: 'pet-bee', cat: 'pet', name: '圆滚小蜜蜂', price: 70, desc: '嗡嗡飞在身边陪你背单词', color: '#F5C942' },
+      { id: 'pet-cat', cat: 'pet', name: '三花小奶猫', price: 95, desc: '会蹭你撒娇的温柔方块小猫', color: '#F3C79B' },
+      { id: 'pet-wolf', cat: 'pet', name: '雪地小狼', price: 120, desc: '忠心耿耿守卫书桌的小白狼', color: '#DFE4EA' },
+      { id: 'pet-axolotl', cat: 'pet', name: '粉红美西螈', price: 150, desc: '超稀有治愈系粉红小水怪', color: '#F59CC4' },
+      { id: 'pet-dragon', cat: 'pet', name: '迷你紫水晶龙', price: 0, rare: true, desc: '【矿洞/升级限定】传说级迷你小龙', color: '#7A54B8' },
+
+      // 宠物配饰 petGear
+      { id: 'pg-none', cat: 'petGear', name: '宠物无配饰', price: 0, desc: '原生态萌宠造型', color: '#E8DFD1' },
+      { id: 'pg-bell', cat: 'petGear', name: '金色小铃铛', price: 30, desc: '走一步叮当响的可爱红项圈', color: '#E55B5B' },
+      { id: 'pg-bow', cat: 'petGear', name: '樱花蝴蝶结', price: 50, desc: '戴在头顶甜度超标的粉蝴蝶结', color: '#F28BB0' },
+      { id: 'pg-cape', cat: 'petGear', name: '勇敢小披风', price: 75, desc: '给萌宠披上英雄红披风', color: '#D64F5B' },
+      { id: 'pg-crown', cat: 'petGear', name: '迷你小金冠', price: 110, desc: '把萌宠封为书桌小国王', color: '#F4C542' },
+      { id: 'pg-wings', cat: 'petGear', name: '星光小翅膀', price: 0, rare: true, desc: '【矿洞/升级限定】会发光的透明翅膀', color: '#8BE5F0' }
+    ];
+
+    const MINE_ZONES = [
+      { id: 'emerald', name: '绿宝石深矿', tag: '多掉金币', desc: '明早稳定挖回大量绿宝石，攒钱买大件最快！', emRange: [45, 70], dropCat: ['hat', 'outfit', 'gear'] },
+      { id: 'relic', name: '附魔宝藏遗迹', tag: '爆人物装备', desc: '高概率挖出酷炫头饰、战袍或手持神装！', emRange: [30, 50], dropCat: ['hat', 'outfit', 'gear'] },
+      { id: 'orchard', name: '樱花萌宠果园', tag: '爆宠物/配饰', desc: '高概率偶遇新萌宠或宠物限定蝴蝶结、小翅膀！', emRange: [30, 50], dropCat: ['pet', 'petGear'] }
+    ];
+
+    let activeShopCat = 'hat';
+    let selectedMineZone = 'emerald';
+    let tempPickAvatar = 'alex';
+    let mineCountdownTimer = null;
+
+    function ensureHeroState() {
+      if (!state.hero) {
+        state.hero = {
+          setupDone: false,
+          avatarId: 'alex',
+          name: '樱花小冒险家',
+          emeralds: 40,
+          owned: ['hat-none', 'out-default', 'gear-woodpick', 'pet-none', 'pg-none'],
+          equip: { hat: 'hat-none', outfit: 'out-default', gear: 'gear-woodpick', pet: 'pet-none', petGear: 'pg-none' },
+          claimedLevels: [1],
+          pendingGifts: []
+        };
+      }
+      if (!Array.isArray(state.hero.owned)) state.hero.owned = ['hat-none', 'out-default', 'gear-woodpick', 'pet-none', 'pg-none'];
+      if (!state.hero.equip) state.hero.equip = { hat: 'hat-none', outfit: 'out-default', gear: 'gear-woodpick', pet: 'pet-none', petGear: 'pg-none' };
+      if (!Array.isArray(state.hero.pendingGifts)) state.hero.pendingGifts = [];
+      if (!Array.isArray(state.hero.claimedLevels)) state.hero.claimedLevels = [1];
+      if (!state.mine) {
+        state.mine = { active: false, zone: 'emerald', dispatchedAt: 0, unlockAt: 0, historyCount: 0 };
+      }
+    }
+
+    function getHeroLevelInfo(xp) {
+      let lv = 1;
+      for (let i = 0; i < HERO_LEVELS.length; i++) {
+        if (xp >= HERO_LEVELS[i]) lv = i + 1;
+      }
+      const curMin = HERO_LEVELS[lv - 1] || 0;
+      const nextMin = HERO_LEVELS[lv] || (curMin + 350);
+      const pct = lv >= HERO_LEVELS.length ? 100 : Math.min(100, Math.round(((xp - curMin) / Math.max(1, nextMin - curMin)) * 100));
+      return { lv, curMin, nextMin, diff: Math.max(0, nextMin - xp), pct };
+    }
+
+    function getItemById(id) {
+      return SHOP_ITEMS.find(x => x.id === id) || null;
+    }
+
+    function renderHeroSceneSvg(hero, size = 148, headOnly = false) {
+      const av = HERO_AVATARS.find(a => a.id === (hero.avatarId || 'alex')) || HERO_AVATARS[0];
+      const eq = hero.equip || {};
+      const shirtColor = (getItemById(eq.outfit) && eq.outfit !== 'out-default') ? getItemById(eq.outfit).color : av.baseShirt;
+      if (headOnly) {
+        return `<svg viewBox="0 0 36 36" width="${size}" height="${size}" style="border-radius:10px;display:block;">
+          <rect width="36" height="36" fill="#FCEEF4"/>
+          <rect x="6" y="7" width="24" height="24" rx="2" fill="${av.skin}"/>
+          <rect x="6" y="7" width="24" height="8" fill="${av.hair}"/>
+          <rect x="6" y="15" width="4" height="8" fill="${av.hair}"/>
+          <rect x="26" y="15" width="4" height="8" fill="${av.hair}"/>
+          <rect x="10" y="18" width="4" height="4" fill="#FFFFFF"/>
+          <rect x="12" y="18" width="2" height="4" fill="${av.eye}"/>
+          <rect x="22" y="18" width="4" height="4" fill="#FFFFFF"/>
+          <rect x="22" y="18" width="2" height="4" fill="${av.eye}"/>
+          <rect x="15" y="25" width="6" height="2" fill="#D58A7A"/>
+          ${eq.hat === 'hat-cherry' ? '<rect x="5" y="6" width="26" height="4" fill="#F29CB8"/><rect x="9" y="5" width="4" height="4" fill="#FFE2EC"/><rect x="21" y="5" width="4" height="4" fill="#FFE2EC"/>' : ''}
+          ${eq.hat === 'hat-crown' ? '<rect x="8" y="3" width="20" height="5" fill="#F5C445"/><rect x="10" y="1" width="3" height="3" fill="#F5C445"/><rect x="16" y="1" width="4" height="3" fill="#5FD3E5"/><rect x="23" y="1" width="3" height="3" fill="#F5C445"/>' : ''}
+          ${eq.hat === 'hat-diamond' ? '<rect x="5" y="5" width="26" height="6" fill="#5FD3E5"/><rect x="5" y="11" width="5" height="6" fill="#46B8CC"/><rect x="26" y="11" width="5" height="6" fill="#46B8CC"/>' : ''}
+          ${eq.hat === 'hat-mage' ? '<polygon points="18,1 4,10 32,10" fill="#7D5BA6"/><rect x="4" y="9" width="28" height="3" fill="#F5C445"/>' : ''}
+          ${eq.hat === 'hat-bear' ? '<rect x="5" y="4" width="6" height="6" fill="#B57B4C"/><rect x="25" y="4" width="6" height="6" fill="#B57B4C"/>' : ''}
+        </svg>`;
+      }
+
+      // Full character + equipped hat + outfit + gear + pet + petGear
+      let hatSvg = '';
+      if (eq.hat === 'hat-cherry') {
+        hatSvg = `<rect x="46" y="26" width="44" height="7" fill="#F29CB8"/><rect x="52" y="23" width="8" height="7" fill="#FFD9E6"/><rect x="66" y="22" width="8" height="8" fill="#FFF0F5"/><rect x="78" y="24" width="8" height="6" fill="#FFD9E6"/>`;
+      } else if (eq.hat === 'hat-bear') {
+        hatSvg = `<rect x="44" y="18" width="12" height="12" fill="#B57B4C"/><rect x="47" y="21" width="6" height="6" fill="#E9BFA0"/><rect x="80" y="18" width="12" height="12" fill="#B57B4C"/><rect x="83" y="21" width="6" height="6" fill="#E9BFA0"/>`;
+      } else if (eq.hat === 'hat-mage') {
+        hatSvg = `<polygon points="68,4 42,29 94,29" fill="#6E4E9E"/><rect x="40" y="27" width="56" height="5" fill="#F5C445"/><rect x="65" y="15" width="5" height="5" fill="#FFE78C"/>`;
+      } else if (eq.hat === 'hat-diamond') {
+        hatSvg = `<rect x="46" y="22" width="44" height="12" fill="#5FD3E5"/><rect x="46" y="34" width="8" height="14" fill="#3FB6CA"/><rect x="82" y="34" width="8" height="14" fill="#3FB6CA"/><rect x="54" y="25" width="12" height="4" fill="#B2F3FC"/>`;
+      } else if (eq.hat === 'hat-crown') {
+        hatSvg = `<rect x="50" y="18" width="36" height="10" fill="#F5C445"/><rect x="50" y="12" width="7" height="6" fill="#F5C445"/><rect x="64" y="10" width="8" height="8" fill="#5FD3E5"/><rect x="79" y="12" width="7" height="6" fill="#F5C445"/>`;
+      }
+
+      let gearSvg = '';
+      if (eq.gear === 'gear-woodpick') {
+        gearSvg = `<rect x="97" y="72" width="5" height="28" fill="#8C5E36"/><rect x="88" y="68" width="23" height="6" fill="#B58452"/>`;
+      } else if (eq.gear === 'gear-book') {
+        gearSvg = `<rect x="94" y="74" width="18" height="22" rx="2" fill="#8D5FD3"/><rect x="97" y="77" width="12" height="16" fill="#C9A8F7"/><rect x="100" y="81" width="6" height="4" fill="#FFE484"/>`;
+      } else if (eq.gear === 'gear-sword') {
+        gearSvg = `<rect x="98" y="54" width="6" height="34" fill="#C8D3DC"/><rect x="92" y="86" width="18" height="5" fill="#7D5A38"/><rect x="99" y="91" width="4" height="10" fill="#5C4026"/>`;
+      } else if (eq.gear === 'gear-wand') {
+        gearSvg = `<rect x="99" y="66" width="4" height="34" fill="#C68760"/><rect x="94" y="56" width="14" height="14" rx="2" fill="#F492B7"/><rect x="98" y="60" width="6" height="6" fill="#FFF3F8"/>`;
+      } else if (eq.gear === 'gear-dpick') {
+        gearSvg = `<rect x="97" y="72" width="5" height="28" fill="#7E522E"/><rect x="87" y="67" width="25" height="7" fill="#53D6EA"/><rect x="91" y="69" width="10" height="3" fill="#C3F8FF"/>`;
+      } else if (eq.gear === 'gear-starlamp') {
+        gearSvg = `<rect x="98" y="70" width="4" height="10" fill="#5B5E6D"/><rect x="92" y="78" width="16" height="18" rx="3" fill="#464A5C"/><rect x="95" y="81" width="10" height="12" fill="#FFE680"/>`;
+      }
+
+      let petSvg = '';
+      if (eq.pet && eq.pet !== 'pet-none') {
+        const pMap = {
+          'pet-fox': { body: '#F39453', accent: '#FFF4E8', ear: '#D96B27' },
+          'pet-bee': { body: '#F5C942', accent: '#3B2F2F', ear: '#D7F3FF' },
+          'pet-cat': { body: '#F4CFA3', accent: '#FFFFFF', ear: '#C97F4B' },
+          'pet-wolf': { body: '#E3E8EE', accent: '#5A6270', ear: '#BAC3CE' },
+          'pet-axolotl': { body: '#F7A4C8', accent: '#E25E99', ear: '#E25E99' },
+          'pet-dragon': { body: '#6D49A6', accent: '#B689F7', ear: '#3E2566' }
+        };
+        const pm = pMap[eq.pet] || pMap['pet-fox'];
+        let pgSvg = '';
+        if (eq.petGear === 'pg-bell') pgSvg = `<rect x="142" y="106" width="28" height="4" fill="#E55B5B"/><rect x="153" y="109" width="6" height="5" fill="#F7CE46"/>`;
+        if (eq.petGear === 'pg-bow') pgSvg = `<rect x="146" y="81" width="8" height="6" fill="#F27BA8"/><rect x="158" y="81" width="8" height="6" fill="#F27BA8"/><rect x="153" y="82" width="6" height="5" fill="#FFD6E6"/>`;
+        if (eq.petGear === 'pg-crown') pgSvg = `<rect x="148" y="78" width="16" height="7" fill="#F5C445"/><rect x="154" y="75" width="4" height="4" fill="#5FD3E5"/>`;
+        if (eq.petGear === 'pg-cape') pgSvg = `<rect x="166" y="102" width="14" height="16" fill="#D64F5B"/>`;
+        if (eq.petGear === 'pg-wings') pgSvg = `<polygon points="138,100 124,88 134,110" fill="#A6F0FC"/><polygon points="174,100 188,88 178,110" fill="#A6F0FC"/>`;
+
+        petSvg = `
+          <g>
+            ${pgSvg}
+            <rect x="140" y="104" width="32" height="20" rx="3" fill="${pm.body}"/>
+            <rect x="142" y="86" width="28" height="22" rx="3" fill="${pm.body}"/>
+            <rect x="142" y="80" width="7" height="7" fill="${pm.ear}"/>
+            <rect x="163" y="80" width="7" height="7" fill="${pm.ear}"/>
+            <rect x="147" y="94" width="4" height="4" fill="#231F20"/>
+            <rect x="161" y="94" width="4" height="4" fill="#231F20"/>
+            <rect x="152" y="100" width="8" height="5" fill="${pm.accent}"/>
+            <rect x="144" y="124" width="6" height="7" fill="${pm.ear}"/>
+            <rect x="162" y="124" width="6" height="7" fill="${pm.ear}"/>
+          </g>
+        `;
+      }
+
+      return `<svg viewBox="0 0 210 144" width="${Math.round(size * 1.45)}" height="${size}" style="display:block;max-width:100%;">
+        <!-- Ground Grass Shadow -->
+        <ellipse cx="72" cy="132" rx="34" ry="7" fill="#DCEBD9"/>
+        ${eq.pet && eq.pet !== 'pet-none' ? '<ellipse cx="156" cy="132" rx="22" ry="6" fill="#DCEBD9"/>' : ''}
+        <!-- Legs -->
+        <rect x="54" y="102" width="12" height="26" fill="#4C5A73"/>
+        <rect x="70" y="102" width="12" height="26" fill="#3E4B63"/>
+        <!-- Body / Outfit -->
+        <rect x="50" y="66" width="36" height="38" fill="${shirtColor}"/>
+        <rect x="58" y="66" width="20" height="8" fill="#FFFFFF" opacity="0.28"/>
+        <!-- Arms -->
+        <rect x="38" y="68" width="12" height="30" fill="${shirtColor}"/>
+        <rect x="38" y="90" width="12" height="8" fill="${av.skin}"/>
+        <rect x="86" y="68" width="12" height="30" fill="${shirtColor}"/>
+        <rect x="86" y="90" width="12" height="8" fill="${av.skin}"/>
+        <!-- Head -->
+        <rect x="48" y="28" width="40" height="38" fill="${av.skin}"/>
+        <rect x="48" y="28" width="40" height="12" fill="${av.hair}"/>
+        <rect x="48" y="40" width="6" height="14" fill="${av.hair}"/>
+        <rect x="82" y="40" width="6" height="14" fill="${av.hair}"/>
+        <rect x="55" y="45" width="7" height="6" fill="#FFFFFF"/>
+        <rect x="58" y="45" width="4" height="6" fill="${av.eye}"/>
+        <rect x="74" y="45" width="7" height="6" fill="#FFFFFF"/>
+        <rect x="74" y="45" width="4" height="6" fill="${av.eye}"/>
+        <rect x="63" y="56" width="10" height="3" fill="#D58A7A"/>
+        ${hatSvg}
+        ${gearSvg}
+        ${petSvg}
+      </svg>`;
+    }
+
+    function openHeroSetupModal(isFirstRun = false) {
+      ensureHeroState();
+      tempPickAvatar = state.hero.avatarId || 'alex';
+      const inp = document.getElementById('heroNicknameInput');
+      if (inp) inp.value = state.hero.setupDone ? (state.hero.name || '') : '';
+      const closeBtn = document.getElementById('heroSetupCloseBtn');
+      if (closeBtn) closeBtn.style.display = isFirstRun ? 'none' : 'inline-flex';
+      renderHeroAvatarPicker();
+      openModal('heroSetupModal');
+    }
+
+    function renderHeroAvatarPicker() {
+      const box = document.getElementById('heroAvatarPicker');
+      if (!box) return;
+      box.innerHTML = HERO_AVATARS.map(a => `
+        <button type="button" class="avatar-pick ${tempPickAvatar === a.id ? 'selected' : ''}" onclick="selectTempAvatar('${a.id}')">
+          ${renderHeroSceneSvg({ avatarId: a.id, equip: { hat: 'hat-none', outfit: 'out-default', gear: 'gear-woodpick', pet: 'pet-none', petGear: 'pg-none' } }, 68, true)}
+          <strong style="font-size:13.5px;color:var(--ink);">${a.name}</strong>
+          <span style="font-size:11.5px;color:var(--ink-muted);">${a.desc}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectTempAvatar(id) {
+      tempPickAvatar = id;
+      renderHeroAvatarPicker();
+    }
+
+    function saveHeroSetup() {
+      ensureHeroState();
+      const rawName = (document.getElementById('heroNicknameInput').value || '').trim();
+      state.hero.avatarId = tempPickAvatar;
+      state.hero.name = rawName || '樱花小冒险家';
+      state.hero.setupDone = true;
+      saveState();
+      closeModal('heroSetupModal');
+      renderHeaderAndBase();
+      renderHeroWardrobeAndShop();
+      renderNightMineCard();
+      showToast(`欢迎出发，${state.hero.name}！`);
+      launchParticles();
+    }
+
+    function onHeroLevelUp(prevLv, nextLv) {
+      ensureHeroState();
+      for (let lv = prevLv + 1; lv <= nextLv; lv++) {
+        if (!state.hero.claimedLevels.includes(lv)) {
+          state.hero.claimedLevels.push(lv);
+          const bonusEm = 25 + lv * 5;
+          state.hero.emeralds += bonusEm;
+          // Pick 3 unowned items as level-up gift choices (Lv.2 guarantees pets!)
+          let pool = SHOP_ITEMS.filter(x => !state.hero.owned.includes(x.id) && x.id !== 'hat-none' && x.id !== 'pet-none' && x.id !== 'pg-none');
+          if (lv === 2) {
+            const pets = pool.filter(x => x.cat === 'pet');
+            if (pets.length >= 3) pool = pets;
+          }
+          const shuffled = pool.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+          state.hero.pendingGifts.push({ lv, bonusEm, choices: shuffled.map(x => x.id) });
+        }
+      }
+      if (state.hero.pendingGifts.length > 0) {
+        setTimeout(() => openPendingLevelGift(), 450);
+      }
+    }
+
+    function openPendingLevelGift() {
+      ensureHeroState();
+      if (!state.hero.pendingGifts.length) return;
+      const gift = state.hero.pendingGifts[0];
+      document.getElementById('lvUpBadge').textContent = `LEVEL UP · Lv.${gift.lv}`;
+      document.getElementById('lvUpTitle').textContent = gift.lv === 2
+        ? `恭喜升到 Lv.2！免费领养你的第 1 只萌宠！`
+        : `恭喜升到 Lv.${gift.lv}！免费 3 选 1 装扮/萌宠礼盒`;
+      document.getElementById('lvUpSub').textContent = `已自动发放升级奖金 +${gift.bonusEm} 绿宝石，再从下面免费挑走 1 件心仪道具吧！`;
+      const box = document.getElementById('lvUpChoices');
+      const items = (gift.choices || []).map(getItemById).filter(Boolean);
+      if (!items.length) {
+        box.innerHTML = `<div style="grid-column:1/-1;padding:16px;text-align:center;">所有道具已集齐！额外再送 +50 绿宝石！</div>`;
+        state.hero.emeralds += 50;
+        state.hero.pendingGifts.shift();
+        saveState();
+      } else {
+        const catNames = { hat: '头饰', outfit: '衣服', gear: '装备', pet: '萌宠', petGear: '宠物配饰' };
+        box.innerHTML = items.map(it => `
+          <div class="shop-item" style="align-items:flex-start;">
+            <span class="tag ${it.rare ? 'tag-cherry' : 'tag-sky'}">${it.rare ? '稀有' : catNames[it.cat]}</span>
+            <strong style="font-size:14px;">${it.name}</strong>
+            <div style="font-size:12px;color:var(--ink-muted);flex:1;">${it.desc}</div>
+            <button class="btn btn-xp btn-sm" style="width:100%;" onclick="claimLevelGiftItem('${it.id}')">免费领走并穿戴</button>
+          </div>
+        `).join('');
+      }
+      openModal('levelUpModal');
+    }
+
+    function claimLevelGiftItem(itemId) {
+      ensureHeroState();
+      const it = getItemById(itemId);
+      if (it) {
+        if (!state.hero.owned.includes(it.id)) state.hero.owned.push(it.id);
+        state.hero.equip[it.cat] = it.id;
+      }
+      state.hero.pendingGifts.shift();
+      saveState();
+      closeModal('levelUpModal');
+      renderHeaderAndBase();
+      renderHeroWardrobeAndShop();
+      renderNightMineCard();
+      showToast(`已领取并穿戴：${it ? it.name : '升级奖励'}！`);
+      launchParticles();
+      if (state.hero.pendingGifts.length > 0) {
+        setTimeout(() => openPendingLevelGift(), 400);
+      }
+    }
+
+    function setShopCat(cat) {
+      activeShopCat = cat;
+      document.querySelectorAll('#shopCatTabs [data-shop-cat]').forEach(b => b.classList.toggle('active', b.dataset.shopCat === cat));
+      renderHeroWardrobeAndShop();
+    }
+
+    function buyOrEquipItem(itemId) {
+      ensureHeroState();
+      const it = getItemById(itemId);
+      if (!it) return;
+      if (state.hero.owned.includes(it.id)) {
+        state.hero.equip[it.cat] = it.id;
+        saveState();
+        renderHeaderAndBase();
+        renderHeroWardrobeAndShop();
+        renderNightMineCard();
+        showToast(`已切换穿戴：${it.name}`);
+        return;
+      }
+      if (it.rare) {
+        showToast('这是限定稀有道具，只能通过升级礼盒或海马体夜间挖矿获得哦！');
+        return;
+      }
+      if ((state.hero.emeralds || 0) < it.price) {
+        showToast(`绿宝石还差 ${it.price - (state.hero.emeralds || 0)} 颗，打卡或派小人夜间挖矿就能赚！`);
+        return;
+      }
+      state.hero.emeralds -= it.price;
+      state.hero.owned.push(it.id);
+      state.hero.equip[it.cat] = it.id;
+      saveState();
+      playXpSound();
+      launchParticles();
+      renderHeaderAndBase();
+      renderHeroWardrobeAndShop();
+      renderNightMineCard();
+      showToast(`兑换成功并已穿戴：${it.name}！`);
+    }
+
+    function renderHeroWardrobeAndShop() {
+      ensureHeroState();
+      const h = state.hero;
+      const lvInfo = getHeroLevelInfo(state.xp);
+      const canvas = document.getElementById('heroStageCanvas');
+      if (canvas) canvas.innerHTML = renderHeroSceneSvg(h, 146, false);
+      const lvTag = document.getElementById('heroStageLvTag');
+      if (lvTag) lvTag.textContent = `冒险家 Lv.${lvInfo.lv}`;
+      const emEl = document.getElementById('heroStageEmeralds');
+      if (emEl) emEl.textContent = h.emeralds || 0;
+      const nameEl = document.getElementById('heroStageName');
+      if (nameEl) nameEl.textContent = h.name || '樱花小冒险家';
+      const hatName = (getItemById(h.equip.hat) || { name: '无' }).name;
+      const outName = (getItemById(h.equip.outfit) || { name: '初始装' }).name;
+      const petName = (getItemById(h.equip.pet) || { name: '暂无' }).name;
+      const sumEl = document.getElementById('heroStageEquipSummary');
+      if (sumEl) sumEl.textContent = `头饰：${hatName} · 衣服：${outName} · 宠物：${petName}`;
+      const lvBar = document.getElementById('heroLvBar');
+      if (lvBar) lvBar.style.width = lvInfo.pct + '%';
+      const lvNext = document.getElementById('heroLvNextText');
+      if (lvNext) lvNext.textContent = lvInfo.lv >= HERO_LEVELS.length
+        ? '已满级！你是樱花工作台传奇大冒险家！'
+        : `再攒 ${lvInfo.diff} XP 升至 Lv.${lvInfo.lv + 1}（升级送绿宝石 + 3选1礼盒）`;
+      const giftBtn = document.getElementById('pendingGiftBtn');
+      if (giftBtn) {
+        giftBtn.style.display = h.pendingGifts.length > 0 ? 'inline-flex' : 'none';
+        giftBtn.textContent = `领取升级礼盒 (${h.pendingGifts.length})`;
+      }
+
+      const grid = document.getElementById('shopGrid');
+      if (!grid) return;
+      const list = SHOP_ITEMS.filter(x => x.cat === activeShopCat);
+      grid.innerHTML = list.map(it => {
+        const owned = h.owned.includes(it.id);
+        const equipped = h.equip[it.cat] === it.id;
+        let btnHtml = '';
+        if (equipped) {
+          btnHtml = `<button class="btn btn-soft btn-sm" style="width:100%;" disabled>已穿戴</button>`;
+        } else if (owned) {
+          btnHtml = `<button class="btn btn-primary btn-sm" style="width:100%;" onclick="buyOrEquipItem('${it.id}')">立即换上</button>`;
+        } else if (it.rare) {
+          btnHtml = `<button class="btn btn-soft btn-sm" style="width:100%;" onclick="buyOrEquipItem('${it.id}')">挖矿/升级限定</button>`;
+        } else {
+          btnHtml = `<button class="btn btn-xp btn-sm" style="width:100%;" onclick="buyOrEquipItem('${it.id}')">◆ ${it.price} 兑换</button>`;
+        }
+        return `<div class="shop-item ${equipped ? 'equipped' : owned ? 'owned' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${it.color};border:1px solid rgba(0,0,0,0.12);"></span>
+            <span class="tag mono ${it.rare ? 'tag-cherry' : owned ? 'tag-xp' : 'tag-oak'}">${equipped ? '穿戴中' : owned ? '已拥有' : it.rare ? '稀有' : '◆ ' + it.price}</span>
+          </div>
+          <strong style="font-size:13.5px;color:var(--ink);">${it.name}</strong>
+          <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.45;flex:1;">${it.desc}</div>
+          ${btnHtml}
+        </div>`;
+      }).join('');
+    }
+
+    /* Hippocampus Night Mining (Strict Next Morning 06:30 Unlock) */
+    function computeNextMorning0630(nowTs) {
+      const d = new Date(nowTs);
+      const target = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 6, 30, 0, 0);
+      // If dispatched at or after 05:00, unlock is strictly tomorrow 06:30; if dispatched 00:00~04:59, unlock is same morning 06:30
+      if (d.getHours() >= 5) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target.getTime();
+    }
+
+    function selectMineZone(zoneId) {
+      selectedMineZone = zoneId;
+      renderNightMineCard();
+    }
+
+    function dispatchNightMine() {
+      ensureHeroState();
+      if (state.mine.active) return;
+      const now = Date.now();
+      const unlockAt = computeNextMorning0630(now);
+      state.mine = {
+        active: true,
+        zone: selectedMineZone,
+        dispatchedAt: now,
+        unlockAt,
+        historyCount: state.mine.historyCount || 0
+      };
+      // Also gently mark tonight's hippo night slot if not done yet
+      if (!state.hippoDone[state.currentDay]) state.hippoDone[state.currentDay] = {};
+      if (!state.hippoDone[state.currentDay].night) {
+        state.hippoDone[state.currentDay].night = true;
+        addXp(30, 15, '');
+      } else {
+        saveState();
+      }
+      renderHome();
+      renderNightMineCard();
+      const z = MINE_ZONES.find(x => x.id === selectedMineZone) || MINE_ZONES[0];
+      const uDate = new Date(unlockAt);
+      const uStr = `${uDate.getMonth() + 1}月${uDate.getDate()}日 06:30`;
+      const svgEl = document.getElementById('mineNightHeroSvg');
+      if (svgEl) svgEl.innerHTML = renderHeroSceneSvg(state.hero, 92, false);
+      const titleEl = document.getElementById('mineNightTitle');
+      if (titleEl) titleEl.textContent = `${state.hero.name} 已前往「${z.name}」！`;
+      const descEl = document.getElementById('mineNightDesc');
+      if (descEl) descEl.textContent = `海马体小人已开工！现在快关灯睡觉吧，必须等到 ${uStr} 以后才能打开宝箱收获整晚宝藏哦！`;
+      openModal('mineNightModal');
+      playXpSound();
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return '已到 06:30，可以开箱啦！';
+      const totalMins = Math.ceil(ms / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return hrs > 0 ? `${hrs} 小时 ${mins} 分钟` : `${mins} 分钟`;
+    }
+
+    function renderNightMineCard() {
+      ensureHeroState();
+      const box = document.getElementById('nightMineCard');
+      if (!box) return;
+      const m = state.mine;
+      const now = Date.now();
+
+      if (m.active) {
+        const z = MINE_ZONES.find(x => x.id === m.zone) || MINE_ZONES[0];
+        const ready = now >= m.unlockAt;
+        const uDate = new Date(m.unlockAt);
+        const uLabel = `${uDate.getMonth() + 1}月${uDate.getDate()}日 06:30`;
+        if (ready) {
+          box.innerHTML = `
+            <div style="padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#E7F8E6,#FFF6E5);border:2px solid #8AD49E;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div class="tag tag-xp mono" style="margin-bottom:4px;">06:30 已出矿 · 宝藏就绪</div>
+                <div style="font-size:15.5px;font-weight:900;color:var(--ink);">哎呀！${escapeHtml(state.hero.name)} 的海马体昨晚在「${z.name}」满载而归！</div>
+                <div style="font-size:12.5px;color:var(--ink-muted);margin-top:2px;">点右侧按钮打开夜间大丰收宝箱，看看挖到了什么惊喜！</div>
+              </div>
+              <button class="btn btn-xp" onclick="openMineHarvestModal()">打开海马体宝箱！</button>
+            </div>`;
+        } else {
+          box.innerHTML = `
+            <div class="mine-sleeping" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11.5px;color:#D8C7FF;font-weight:800;">海马体夜间挖矿中 · ${z.name}</div>
+                <div style="font-size:15px;font-weight:900;margin-top:3px;">${escapeHtml(state.hero.name)} 正在矿洞替你把昨晚记的知识存盘并挖宝...</div>
+                <div class="mono" style="font-size:12.5px;color:#FFE28A;margin-top:4px;">严格解锁时间：${uLabel} 后（还剩 ${formatCountdown(m.unlockAt - now)}）</div>
+              </div>
+              <span class="tag" style="background:rgba(255,255,255,0.14);color:#FFF;">乖乖睡觉等明早 06:30</span>
+            </div>`;
+        }
+        return;
+      }
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <div style="font-size:15px;font-weight:900;color:var(--ink);">海马体夜间矿洞（睡前派小人下矿，明早 06:30 后开宝箱）</div>
+            <div style="font-size:12px;color:var(--ink-muted);">做完睡前记词/作文卡后，选 1 个矿洞派小人出发就能关灯睡觉啦！</div>
+          </div>
+          <span class="tag tag-sky mono">累计夜挖 ${m.historyCount || 0} 次</span>
+        </div>
+        <div class="mine-zone-grid" style="margin-bottom:10px;">
+          ${MINE_ZONES.map(z => `
+            <button type="button" class="mine-zone-btn ${selectedMineZone === z.id ? 'selected' : ''}" onclick="selectMineZone('${z.id}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:13px;color:var(--ink);">${z.name}</strong>
+                <span class="tag tag-cherry" style="font-size:10.5px;">${z.tag}</span>
+              </div>
+              <span style="font-size:11.5px;color:var(--ink-muted);line-height:1.45;">${z.desc}</span>
+            </button>
+          `).join('')}
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="dispatchNightMine()">睡前任务搞定！派「${escapeHtml(state.hero.name)}」下矿，晚安关灯</button>
+      `;
+    }
+
+    function openMineHarvestModal() {
+      ensureHeroState();
+      const m = state.mine;
+      if (!m.active || Date.now() < m.unlockAt) {
+        showToast('还没到明早 06:30 哦，再等等海马体小人出矿！');
+        return;
+      }
+      const z = MINE_ZONES.find(x => x.id === m.zone) || MINE_ZONES[0];
+      const titleEl = document.getElementById('harvestTitle');
+      if (titleEl) titleEl.textContent = `哎呀！昨晚 ${state.hero.name} 的海马体干了一整晚！`;
+      const box = document.getElementById('harvestLootPreview');
+      if (box) {
+        box.innerHTML = `
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>${renderHeroSceneSvg(state.hero, 74, false)}</div>
+            <div style="flex:1;min-width:180px;">
+              <div style="font-weight:900;font-size:14.5px;color:var(--xp-dark);">探索矿洞：${z.name}</div>
+              <div style="font-size:13px;color:var(--ink);margin-top:4px;">基础收获：<strong>+${z.emRange[0]}~${z.emRange[1]} 绿宝石</strong></div>
+              <div style="font-size:12.5px;color:#825318;margin-top:2px;">暴击宝箱：完成晨起抽查必掉 <strong>1 件随机装扮/宠物道具</strong>（含限定稀有款）！</div>
+            </div>
+          </div>`;
+      }
+      openModal('mineHarvestModal');
+    }
+
+    function claimMineReward(withMorningCheck) {
+      ensureHeroState();
+      const m = state.mine;
+      if (!m.active || Date.now() < m.unlockAt) {
+        showToast('严格规定：必须等到次日 06:30 以后才能开箱哦！');
+        return;
+      }
+      const z = MINE_ZONES.find(x => x.id === m.zone) || MINE_ZONES[0];
+      const baseEm = z.emRange[0] + Math.floor(Math.random() * (z.emRange[1] - z.emRange[0] + 1));
+      let extraMsg = '';
+
+      state.hero.emeralds = (state.hero.emeralds || 0) + baseEm;
+
+      if (withMorningCheck) {
+        // Auto-check morning hippo slot
+        if (!state.hippoDone[state.currentDay]) state.hippoDone[state.currentDay] = {};
+        if (!state.hippoDone[state.currentDay].morning) {
+          state.hippoDone[state.currentDay].morning = true;
+          state.xp += 30;
+          state.savedMins = (state.savedMins || 0) + 15;
+          recordTodayActive();
+        }
+        // Roll a random unowned item prioritizing zone's drop categories
+        let candidates = SHOP_ITEMS.filter(x => !state.hero.owned.includes(x.id) && z.dropCat.includes(x.cat));
+        if (!candidates.length) candidates = SHOP_ITEMS.filter(x => !state.hero.owned.includes(x.id));
+        if (candidates.length > 0) {
+          const picked = candidates[Math.floor(Math.random() * candidates.length)];
+          state.hero.owned.push(picked.id);
+          extraMsg = ` + 暴击爆出【${picked.name}】（已存入冒险小屋）`;
+        } else {
+          state.hero.emeralds += 40;
+          extraMsg = ' + 道具已全集齐，转化为 +40 绿宝石';
+        }
+      }
+
+      const prevLv = getHeroLevelInfo(state.xp - (withMorningCheck ? 30 : 0)).lv;
+      const nextLv = getHeroLevelInfo(state.xp).lv;
+      if (nextLv > prevLv) onHeroLevelUp(prevLv, nextLv);
+
+      state.mine = { active: false, zone: m.zone, dispatchedAt: 0, unlockAt: 0, historyCount: (m.historyCount || 0) + 1 };
+      saveState();
+      closeModal('mineHarvestModal');
+      renderAll();
+      playXpSound();
+      launchParticles();
+      showToast(`夜间丰收：+${baseEm} 绿宝石${extraMsg}！`);
+    }
+
+    function initHeroAndMineLifecycle() {
+      ensureHeroState();
+      if (mineCountdownTimer) clearInterval(mineCountdownTimer);
+      mineCountdownTimer = setInterval(() => {
+        if (state.mine && state.mine.active) renderNightMineCard();
+      }, 30000);
+      if (!state.hero.setupDone) {
+        setTimeout(() => openHeroSetupModal(true), 250);
+      } else if (state.mine && state.mine.active && Date.now() >= state.mine.unlockAt) {
+        setTimeout(() => openMineHarvestModal(), 350);
+      } else if (state.hero.pendingGifts && state.hero.pendingGifts.length > 0) {
+        setTimeout(() => openPendingLevelGift(), 450);
+      }
+    }
+
     function renderAll() {
+      ensureHeroState();
       updateSoundUI();
       renderHeaderAndBase();
       renderHome();
+      renderNightMineCard();
       renderPlan();
       renderKnowledge();
       renderErrors();
       renderGrowth();
+      renderHeroWardrobeAndShop();
       renderWordEngine();
       renderWritingCards();
     }
@@ -3861,6 +4759,7 @@
       m.addEventListener('click', e => {
         if (e.target === m) {
           if (m.id === 'wordPackModal') closeWordPackModal();
+          else if (m.id === 'heroSetupModal' && !state.hero.setupDone) return;
           else m.classList.remove('open');
         }
       });
@@ -3868,6 +4767,7 @@
 
     initStaticIcons();
     renderAll();
+    initHeroAndMineLifecycle();
     initCloudSync();
   </script>
 </body>
