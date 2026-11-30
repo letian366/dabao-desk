@@ -1436,18 +1436,15 @@
             <div class="stack" style="gap:10px;" id="quizOptions"></div>
             <div id="quizVoiceWrap" style="display:none;margin-top:6px;">
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
-                <button class="btn btn-primary" id="quizMicBtn" type="button" onclick="toggleQuizVoiceInput()">点击开始语音答题</button>
-                <span id="quizVoiceStatus" style="font-size:12.5px;color:var(--ink-muted);font-weight:700;">支持网页直接语音转文字；若在微信打开，点下方输入框用键盘语音键同样秒转！</span>
+                <button class="btn btn-primary" id="quizMicBtn" type="button" onclick="toggleQuizVoiceInput()">点击开始语音答题（说完自动判分）</button>
+                <button class="btn btn-soft btn-sm" id="quizRevealBtn" type="button" onclick="revealQuizAnswerForCompare()">翻看标准答案对照</button>
               </div>
+              <div id="quizVoiceStatus" style="font-size:12px;color:var(--ink-muted);font-weight:700;margin-bottom:8px;">说完停顿后系统自动核对；若在微信里打开，点下方输入框用键盘语音说话后点「自动核对」即可。</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <input class="input" id="quizVoiceInput" style="flex:1;min-width:220px;" placeholder="语音转出的答案会出现在这里（也可直接输入）" onkeydown="if(event.key==='Enter')submitVoiceQuiz()" />
-                <button class="btn btn-xp" type="button" onclick="submitVoiceQuiz()">核对答案</button>
+                <button class="btn btn-xp" type="button" onclick="submitVoiceQuiz()">自动核对答案</button>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px dashed var(--border-strong);">
-                <span style="font-size:12px;color:var(--ink-muted);">爸爸陪练快捷判定（防语音识别同音错字）：</span>
-                <button class="btn btn-soft btn-sm" type="button" onclick="judgeVoiceQuizManual(true)">大宝口头答对了</button>
-                <button class="btn btn-soft btn-sm" type="button" onclick="judgeVoiceQuizManual(false)">有卡壳，看答案</button>
-              </div>
+              <div id="quizCompareBox" style="display:none;padding:12px 14px;border-radius:14px;background:#FFF8EC;border:1.5px solid #E5B975;margin-top:6px;"></div>
             </div>
             <div id="quizFeedback" style="display:none;margin-top:16px;padding:14px;border-radius:14px;"></div>
             <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -3116,16 +3113,18 @@
 
       const optBox = document.getElementById('quizOptions');
       const voiceWrap = document.getElementById('quizVoiceWrap');
+      const cmpBox = document.getElementById('quizCompareBox');
+      if (cmpBox) { cmpBox.style.display = 'none'; cmpBox.innerHTML = ''; }
       if (isVoice) {
         optBox.innerHTML = '';
         voiceWrap.style.display = 'block';
         const inp = document.getElementById('quizVoiceInput');
         if (inp) {
           inp.value = '';
-          inp.placeholder = q.lang === 'en-US' ? '点上方说话，或用平板键盘语音输入英文...' : '点上方说话，或用平板键盘语音输入中文答案...';
+          inp.placeholder = q.lang === 'en-US' ? '点上方说话（说完自动核对），或用键盘语音输入英文...' : '点上方说话（说完自动核对），或用键盘语音输入中文答案...';
         }
         const st = document.getElementById('quizVoiceStatus');
-        if (st) st.textContent = q.lang === 'en-US' ? '已自动切换英语识别（微信里可直接点输入框用键盘语音键说话）' : '已自动切换中文识别（微信里可直接点输入框用键盘语音键说话）';
+        if (st) st.textContent = q.lang === 'en-US' ? '已切英语识别：说完自动判分！也可以点「翻看标准答案对照」直接核对中英文与发音。' : '已切中文识别：说完自动判分！也可以点「翻看标准答案对照」直接核对原文。';
       } else {
         voiceWrap.style.display = 'none';
         const letters = ['A', 'B', 'C', 'D'];
@@ -3136,6 +3135,26 @@
           </button>
         `).join('');
       }
+    }
+
+    function revealQuizAnswerForCompare() {
+      const q = quizSession && quizSession.questions[quizSession.idx];
+      if (!q || quizSession.answered) return;
+      const cmpBox = document.getElementById('quizCompareBox');
+      if (!cmpBox) return;
+      const listenBtn = q.speakPrompt
+        ? `<button class="btn btn-soft btn-sm" type="button" onclick="speakEn('${q.speakPrompt.replace(/'/g, "\\'")}', 0.85)">听标准英文发音</button>` : '';
+      cmpBox.style.display = 'block';
+      cmpBox.innerHTML = `
+        <div style="font-size:12px;font-weight:900;color:#825318;margin-bottom:4px;">标准答案对照卡（直接看屏幕核对，不用翻书）</div>
+        <div style="font-size:15px;font-weight:900;color:var(--ink);margin-bottom:6px;">${escapeHtml(q.answerText || '')}</div>
+        <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:10px;">${escapeHtml(q.exp || '')}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          ${listenBtn}
+          <button class="btn btn-xp btn-sm" type="button" onclick="judgeVoiceQuizManual(true)">对照一致，答对了！</button>
+          <button class="btn btn-danger-soft btn-sm" type="button" onclick="judgeVoiceQuizManual(false)">有遗忘，明天再复查</button>
+        </div>
+      `;
     }
 
     function toggleQuizVoiceInput() {
@@ -3178,7 +3197,10 @@
         };
         quizRecognizer.onend = () => {
           stopQuizVoiceInput();
-          if (st && inp && inp.value.trim()) st.textContent = '语音已转成文字！点右侧「核对答案」即可判分。';
+          if (inp && inp.value.trim() && !quizSession.answered) {
+            if (st) st.textContent = '语音已识别完成，正在自动核对答案...';
+            setTimeout(() => { if (!quizSession.answered) submitVoiceQuiz(); }, 280);
+          }
         };
         quizRecognizer.start();
       } catch (e) {
@@ -3219,14 +3241,19 @@
       }
       saveState();
 
+      const cmpBox = document.getElementById('quizCompareBox');
+      if (cmpBox) cmpBox.style.display = 'none';
       const fb = document.getElementById('quizFeedback');
       fb.style.display = 'block';
       fb.style.background = ok ? 'var(--xp-soft)' : 'var(--danger-soft)';
       fb.style.color = ok ? '#2D672C' : '#9C3A3A';
-      const refLine = q.answerText ? `<div style="margin-top:4px;font-size:13.5px;"><strong>参考答案：</strong>${escapeHtml(q.answerText)}</div>` : '';
+      const refLine = q.answerText ? `<div style="margin-top:4px;font-size:13.5px;"><strong>标准答案对照：</strong>${escapeHtml(q.answerText)}</div>` : '';
       const audioBtn = (q.type === 'voice' && q.speakPrompt)
-        ? `<div style="margin-top:8px;"><button class="btn btn-soft btn-sm" type="button" onclick="speakEn('${q.speakPrompt.replace(/'/g, "\\'")}', 0.85)">听一遍标准英文发音</button></div>` : '';
-      fb.innerHTML = `<strong>${customPrefix || (ok ? '回答正确！表达非常清晰' : '差一点点，看看标准答案与口诀：')}</strong>${refLine}<div style="margin-top:4px;font-size:13.5px;">${escapeHtml(q.exp)}</div><div class="mono" style="margin-top:6px;font-size:11.5px;opacity:0.9;">${srsNote}</div>${audioBtn}`;
+        ? `<button class="btn btn-soft btn-sm" type="button" onclick="speakEn('${q.speakPrompt.replace(/'/g, "\\'")}', 0.85)">听标准英文发音</button>` : '';
+      const overrideBtn = (!ok && q.type === 'voice')
+        ? `<button class="btn btn-soft btn-sm" type="button" onclick="overrideVoiceQuizCorrect()">语音识字有误？对照无误改判为答对</button>` : '';
+      const extraBar = (audioBtn || overrideBtn) ? `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">${audioBtn}${overrideBtn}</div>` : '';
+      fb.innerHTML = `<strong>${customPrefix || (ok ? '系统自动核对：回答正确！' : '系统自动核对：有遗漏或误差，对照标准答案看看：')}</strong>${refLine}<div style="margin-top:4px;font-size:13.5px;">${escapeHtml(q.exp)}</div><div class="mono" style="margin-top:6px;font-size:11.5px;opacity:0.9;">${srsNote}</div>${extraBar}`;
 
       if (ok) playXpSound();
       else document.getElementById('quizSaveErrBtn').style.display = 'inline-flex';
@@ -3234,6 +3261,25 @@
       const nb = document.getElementById('quizNextBtn');
       nb.style.display = 'inline-flex';
       nb.textContent = quizSession.idx === quizSession.questions.length - 1 ? '查看通关成绩' : '下一题';
+    }
+
+    function overrideVoiceQuizCorrect() {
+      const q = quizSession && quizSession.questions[quizSession.idx];
+      if (!q || !quizSession.answered) return;
+      ensureQuizSrs();
+      quizSession.score++;
+      const key = getQuizKey(q);
+      const cur = state.quizSrs[key] || { stage: 1, nextDue: null };
+      const nextStage = Math.min(4, cur.stage + 1);
+      const gap = QUIZ_SRS_GAPS[nextStage - 1];
+      state.quizSrs[key] = { stage: nextStage, nextDue: nextStage >= 4 ? null : todayDateStr(gap) };
+      saveState();
+      const fb = document.getElementById('quizFeedback');
+      fb.style.background = 'var(--xp-soft)';
+      fb.style.color = '#2D672C';
+      fb.innerHTML = `<strong>已改判为答对！</strong><div style="margin-top:4px;font-size:13.5px;"><strong>标准答案：</strong>${escapeHtml(q.answerText || '')}</div><div class="mono" style="margin-top:6px;font-size:11.5px;">艾宾浩斯追踪已更新：${nextStage >= 4 ? '已永久牢记！' : `将在 ${gap} 天后再次自动抽查巩固。`}</div>`;
+      document.getElementById('quizSaveErrBtn').style.display = 'none';
+      playXpSound();
     }
 
     function submitVoiceQuiz() {
@@ -3408,10 +3454,10 @@
        5. 英语 5 词精确进度 + 1-4-12 天防遗忘引擎 + 我的世界 3 分钟英语故事
     ========================================================================= */
     const EN_WORD_PACKS = [
-      { id: 'wp-u1', unit: 'Unit 1', title: 'U1 全单元单词 (已全通)', words: 'PE, job, doctor, farmer, nurse, office worker, factory worker, busy, tired, chore, cook, clean, room, look after, sweep, floor, together, people, child', initStage: 2, initOffsetDays: -4 },
-      { id: 'wp-u2', unit: 'Unit 2', title: 'U2 全单元单词 (已全通)', words: 'his, strong, hair, kind, quiet, best, read, Chinese, play, game, football, basketball, always', initStage: 2, initOffsetDays: -3 },
-      { id: 'wp-u3', unit: 'Unit 3', title: 'U3 全单元单词 (已全通)', words: 'afternoon, there, playground, park, over, hospital, shop, toilet, bus stop, library, sport, walk, community, favourite, place, photo, story, buy', initStage: 2, initOffsetDays: -2 },
-      { id: 'wp-u4', unit: 'Unit 4', title: 'U4 全单元单词 (已全通)', words: 'firefighter, why, driver, important, cleaner, cook, delivery worker, police officer, a lot of, now, make the bed, old, tell, everyone, Ms', initStage: 2, initOffsetDays: -1 },
+      { id: 'wp-u1', unit: 'Unit 1', title: 'U1 全单元单词 (已全通)', words: 'PE(体育), job(工作), doctor(医生), farmer(农民), nurse(护士), office worker(公司职员), factory worker(工厂工人), busy(忙碌的), tired(累的), chore(家务), cook(做饭), clean(打扫), room(房间), look after(照顾), sweep(扫), floor(地板), together(在一起), people(人们), child(儿童)', initStage: 2, initOffsetDays: -4 },
+      { id: 'wp-u2', unit: 'Unit 2', title: 'U2 全单元单词 (已全通)', words: 'his(他的), strong(强壮的), hair(头发), kind(友好的), quiet(文静的), best(最好的), read(阅读), Chinese(中文/语文), play(玩耍), game(游戏), football(足球), basketball(篮球), always(总是)', initStage: 2, initOffsetDays: -3 },
+      { id: 'wp-u3', unit: 'Unit 3', title: 'U3 全单元单词 (已全通)', words: 'afternoon(下午), there(那里), playground(操场), park(公园), over(在…上方/结束), hospital(医院), shop(商店), toilet(洗手间), bus stop(公交站), library(图书馆), sport(运动), walk(散步), community(社区), favourite(最喜欢的), place(地方), photo(照片), story(故事), buy(买)', initStage: 2, initOffsetDays: -2 },
+      { id: 'wp-u4', unit: 'Unit 4', title: 'U4 全单元单词 (已全通)', words: 'firefighter(消防队员), why(为什么), driver(司机), important(重要的), cleaner(清洁工), cook(厨师), delivery worker(快递员), police officer(警察), a lot of(许多), now(现在), make the bed(整理床铺), old(年老的), tell(告诉/讲), everyone(每个人), Ms(女士)', initStage: 2, initOffsetDays: -1 },
       { id: 'wp-u5a', unit: 'Unit 5', title: 'U5 第1组 (已背完)', words: 'speak(说话), weather(天气), sunny(晴朗), hot(热的), bad(坏的)', initStage: 1, initOffsetDays: -1 },
       { id: 'wp-u5b', unit: 'Unit 5', title: 'U5 第2组 (今日刚记到snowy)', words: 'cold(冷的), windy(多风的), cloudy(多云的), rainy(阴雨的), snowy(多雪的)', initStage: 1, initOffsetDays: 0 },
       { id: 'wp-u5c', unit: 'Unit 5', title: '明日新词 · U5 第3组 (5词)', words: 'cool(凉爽的), warm(温暖的), tomorrow(在明天), rain(下雨), closed(关闭的)', initStage: 0 },
