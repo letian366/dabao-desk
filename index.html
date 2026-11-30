@@ -1407,26 +1407,45 @@
           <div class="card" id="quizSetupCard">
             <div class="card-header">
               <div>
-                <div class="card-title">5 分钟闪电小测（精准母题 · 拒绝题海）</div>
-                <div class="card-sub">每次随机抽取 5 道 2022 修订新版必考易错题，自动批改赚取经验球 XP；错题一键送进错题熔炉。</div>
+                <div class="card-title">5 分钟睡前语英闪电小测（支持语音转文字快答）</div>
+                <div class="card-sub">专为床上拿平板设计：不放需要草稿纸的数学题，聚焦语文背诵默写、杨奇函作文招式与英语词句，动口说话就能快速答题！</div>
               </div>
             </div>
             <div class="filter-bar">
-              <button class="pill-tab active" data-q-subj="all" onclick="selectQuizSubj('all')">全科混考 (5题)</button>
-              <button class="pill-tab" data-q-subj="语文" onclick="selectQuizSubj('语文')">语文古诗与错音</button>
-              <button class="pill-tab" data-q-subj="英语" onclick="selectQuizSubj('英语')">新版英语词句</button>
-              <button class="pill-tab" data-q-subj="数学" onclick="selectQuizSubj('数学')">新版数学与习惯</button>
+              <button class="pill-tab active" data-q-subj="all" onclick="selectQuizSubj('all')">睡前语英混考 (5题)</button>
+              <button class="pill-tab" data-q-subj="语文" onclick="selectQuizSubj('语文')">语文背诵与默写</button>
+              <button class="pill-tab" data-q-subj="作文" onclick="selectQuizSubj('作文')">杨奇函写作方法</button>
+              <button class="pill-tab" data-q-subj="英语" onclick="selectQuizSubj('英语')">英语词句听答</button>
             </div>
-            <button class="btn btn-xp" style="min-width:220px;" onclick="startQuiz()">开启今日 5 题副本</button>
+            <button class="btn btn-xp" style="min-width:220px;" onclick="startQuiz()">开启睡前 5 题语音副本</button>
           </div>
 
           <div class="card" id="quizPlayCard" style="display:none;">
             <div class="card-header">
               <span class="tag tag-sky mono" id="quizCounter">第 1 / 5 题</span>
-              <span class="tag tag-oak" id="quizSubjTag">语文</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="tag tag-cherry" id="quizModeTag">点选 / 语音</span>
+                <span class="tag tag-oak" id="quizSubjTag">语文</span>
+              </div>
             </div>
-            <div id="quizQuestion" style="font-size:17.5px;font-weight:800;margin-bottom:16px;line-height:1.6;"></div>
+            <div id="quizQuestion" style="font-size:17.5px;font-weight:800;margin-bottom:14px;line-height:1.6;"></div>
+            <div id="quizAudioWrap" style="display:none;margin-bottom:12px;"></div>
             <div class="stack" style="gap:10px;" id="quizOptions"></div>
+            <div id="quizVoiceWrap" style="display:none;margin-top:6px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                <button class="btn btn-primary" id="quizMicBtn" type="button" onclick="toggleQuizVoiceInput()">点击开始语音答题</button>
+                <span id="quizVoiceStatus" style="font-size:12.5px;color:var(--ink-muted);font-weight:700;">支持网页直接语音转文字；若在微信打开，点下方输入框用键盘语音键同样秒转！</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <input class="input" id="quizVoiceInput" style="flex:1;min-width:220px;" placeholder="语音转出的答案会出现在这里（也可直接输入）" onkeydown="if(event.key==='Enter')submitVoiceQuiz()" />
+                <button class="btn btn-xp" type="button" onclick="submitVoiceQuiz()">核对答案</button>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px dashed var(--border-strong);">
+                <span style="font-size:12px;color:var(--ink-muted);">爸爸陪练快捷判定（防语音识别同音错字）：</span>
+                <button class="btn btn-soft btn-sm" type="button" onclick="judgeVoiceQuizManual(true)">大宝口头答对了</button>
+                <button class="btn btn-soft btn-sm" type="button" onclick="judgeVoiceQuizManual(false)">有卡壳，看答案</button>
+              </div>
+            </div>
             <div id="quizFeedback" style="display:none;margin-top:16px;padding:14px;border-radius:14px;"></div>
             <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <button class="btn btn-soft btn-sm" id="quizSaveErrBtn" style="display:none;" onclick="archiveCurrentQuizError()">一键收入错题熔炉</button>
@@ -2093,32 +2112,35 @@
     ];
 
     const QUIZ_BANK = [
-      { subj: '语文', tag: '古诗易错字', q: '《鹿柴》中“____入深林，复照青苔上”，横线处正确的是？', opts: ['反影', '返景', '返影', '反景'], ans: 1, exp: '原文是“返景（yǐng）”，指夕阳返照的光，绝不能写成“反影”！' },
-      { subj: '语文', tag: '第8课古诗', q: '《暮江吟》中“可怜九月初三夜，露似____月似弓”，课本原文是？', opts: ['珍珠', '真珠', '珍朱', '真朱'], ans: 1, exp: '教材原文是“真珠”，不是“珍珠”哦！' },
-      { subj: '语文', tag: '第27课古诗', q: '《出塞》中“但使龙城飞将在，不教胡马____阴山”，应该填哪个字？', opts: ['渡', '度', '镀', '肚'], ans: 1, exp: '阴山是山脉不是河流，所以用“欢度”的“度”，不是三点水的“渡”！' },
-      { subj: '语文', tag: '第8课古诗', q: '《雪梅》中“梅雪争春未肯降，骚人____笔费评章”，教材原文是？', opts: ['搁笔', '阁笔', '各笔', '格笔'], ans: 1, exp: '教材原文是“阁笔”（放下笔），不是提手旁的“搁”！' },
-      { subj: '语文', tag: '园地古诗', q: '《别董大》中“莫愁前路无知____”，下面书写完全正确的是？', opts: ['知已（半开口）', '知己（全开口）', '知巳（封口）', '知几'], ans: 1, exp: '“知己”是自己的“己”，要全开口哦！' },
-      { subj: '语文', tag: '第27课古诗', q: '《夏日绝句》中“生当____人杰，死亦为鬼雄”，应该填？', opts: ['做', '作', '坐', '座'], ans: 1, exp: '原文是单人旁的“作”（生当作人杰）。' },
-      { subj: '语文', tag: '第12课小古文', q: '《精卫填海》“炎帝之少女，名曰女娃”中，“少女”的意思是？', opts: ['年轻的姑娘', '小女儿', '少年的朋友', '唯一的女儿'], ans: 1, exp: '古文中“少女”指“小女儿”！' },
-      { subj: '语文', tag: '第23课小古文', q: '《王戎不取道旁李》“诸儿竞走取之”中，“竞走”的意思是？', opts: ['体育比赛竞走', '争着跑过去', '慢慢走过去', '竟然走开了'], ans: 1, exp: '古文中“走”是“跑”，“竞走”就是“争着跑过去”！' },
-      { subj: '语文', tag: '专属错音', q: '大宝一单元错音纸条：“沉浸”的正确读音是？', opts: ['chén jìng（后鼻音）', 'chén jìn（前鼻音）', 'chéng jìn', 'chéng jìng'], ans: 1, exp: '“沉浸”读 chén jìn（前鼻音），记住“近”的读音！' },
-      { subj: '语文', tag: '日积月累', q: '“差之毫厘”的下一句是？', opts: ['失之千里', '谬以千里', '错以千里', '远以千里'], ans: 1, exp: '“差之毫厘，谬以千里”，注意“谬”是言字旁+翏。' },
-      { subj: '英语', tag: 'U1 家人职业', q: '“公司职员”在四年级上册新版英语书里对应的词组是？', opts: ['factory worker', 'office worker', 'delivery worker', 'police officer'], ans: 1, exp: 'office worker 是公司职员；factory worker 是工厂工人，delivery worker 是快递员！' },
-      { subj: '英语', tag: 'U1 家务劳动', q: '“扫地”和“照顾”对应的英文词组分别是？', opts: ['sweep the floor / look after', 'clean the floor / look at', 'make the bed / look for', 'sweep the room / look like'], ans: 0, exp: 'sweep the floor（扫地）、look after（照顾）都是 Unit 1 核心黑体词！' },
-      { subj: '英语', tag: 'U2 好朋友', q: '“他既高又壮，留着短发。”哪一句完全正确？', opts: ['He\'s tall and strong. He have short hair.', 'He\'s tall and strong. He has short hair.', 'He\'s tall and quiet. He is short hair.', 'His tall and strong. He has short hair.'], ans: 1, exp: '第三人称单数 He 表示“有”用 has 不用 have！' },
-      { subj: '英语', tag: 'U3 社区场所', q: '“在我们社区有一个图书馆。”正确的是？', opts: ['There are a library in our community.', 'There is a library in our community.', 'There have a library in our community.', 'It is a library in our community.'], ans: 1, exp: '单数 a library 配 There is！' },
-      { subj: '英语', tag: 'U4 社区职业', q: '下面哪个单词表示“消防队员”？', opts: ['cleaner', 'driver', 'firefighter', 'farmer'], ans: 2, exp: 'firefighter（fire火 + fighter战士）就是消防队员！' },
-      { subj: '英语', tag: 'U5 天气表达', q: '“今天天气怎么样？”英文怎么问？', opts: ['How\'s the weather like today?', 'What\'s the weather like today?', 'What\'s the weather today?', 'Where\'s the weather like today?'], ans: 1, exp: 'Unit 5 核心问句：What\'s the weather like today?' },
-      { subj: '英语', tag: 'U5 天气词', q: '刮大风的天气（windy day）最适合做什么活动？', opts: ['make a snowman', 'fly a kite', 'swim in the snow', 'wear a T-shirt'], ans: 1, exp: 'We can fly a kite on a windy day!' },
-      { subj: '英语', tag: 'U6 穿衣与季节', q: '— Whose sweater is this?  — It\'s ____.（它是我的。）', opts: ['my', 'I', 'mine', 'me'], ans: 2, exp: '后面没有接名词 sweater，必须用名词性物主代词 mine！' },
-      { subj: '英语', tag: 'U6 四季单词', q: '“秋天”和“树叶（复数）”对应的单词分别是？', opts: ['spring / leafs', 'autumn / leaves', 'winter / leaf', 'summer / leaves'], ans: 1, exp: 'autumn 是秋天；leaf 的复数要变 f 为 v 加 es → leaves！' },
-      { subj: '数学', tag: '一、万以上数', q: '读一个亿以内或亿以上的多位数，最稳妥的第一步是？', opts: ['直接从左往右硬读', '从右往左每四位画分级线', '把所有的 0 都划掉', '先猜大概几位数'], ans: 1, exp: '先从右往左四位分级，每级末尾的 0 不读，一眼就对！' },
-      { subj: '数学', tag: '二、角的度量', q: '1 个周角等于几个平角，等于几个直角？', opts: ['2个平角，4个直角', '4个平角，2个直角', '2个平角，2个直角', '1个平角，4个直角'], ans: 0, exp: '周角 360° = 2 × 平角(180°) = 4 × 直角(90°)！' },
-      { subj: '数学', tag: '三、积的变化规律', q: '已知 25 × 12 = 300，如果 25 不变，12 乘 3 变成 36，那么积会变成多少？', opts: ['303', '600', '900', '100'], ans: 2, exp: '一个乘数不变，另一个乘数乘 3，积也乘 3：300 × 3 = 900！' },
-      { subj: '数学', tag: '四、乘法模型', q: '小明骑车速度是 200 米/分，骑了 15 分钟，求“一共骑了多少米”是用哪个公式？', opts: ['路程 ÷ 时间 = 速度', '速度 × 时间 = 路程', '单价 × 数量 = 总价', '路程 ÷ 速度 = 时间'], ans: 1, exp: '速度 × 时间 = 路程（200×15=3000米）！' },
-      { subj: '数学', tag: '五、平行与垂直', q: '从直线外一点到这条直线所画的所有线段中，哪一条最短？', opts: ['最左边那条斜线', '垂直线段', '平行线', '任意一条都一样长'], ans: 1, exp: '点到直线的距离：垂直线段最短！画垂线和画高一律用铅笔+三角尺！' },
-      { subj: '数学', tag: '七、鸡兔同笼', q: '鸡和兔一共 8 只，一共有 22 条腿。假设 8 只全是鸡（16条腿），比实际少 6 条腿，那么兔有几只？', opts: ['2 只', '3 只', '4 只', '5 只'], ans: 1, exp: '每把 1 只兔当成鸡少算 2 条腿，少 6 条腿说明有 6 ÷ 2 = 3 只兔！' },
-      { subj: '数学', tag: '考场满分习惯', q: '为了绝不漏题且符合语文 AI 机改与数学画图规范，下面做法全对的是？', opts: ['用修正带涂错字 + 水笔画角', '做一题在题号旁打勾 + 数学用铅笔尺规画图 + 不用修正带可擦笔', '用可擦笔写作文方便修改', '写完不检查直接交卷'], ans: 1, exp: '考场三宝：题号打勾防漏题、铅笔尺规画数学图、严禁修正带和可擦笔！' }
+      // ==================== 语文背诵与默写（含语音口答 + 易错字快选） ====================
+      { type: 'voice', lang: 'zh-CN', subj: '语文', tag: '语音背古诗', q: '请直接语音背出《鹿柴》的后两句：“空山不见人，但闻人语响。________，________。”', answerText: '返景入深林，复照青苔上', keywords: ['返景', '深林', '青苔'], exp: '正确诗句：返景入深林，复照青苔上！注意“返景（yǐng）”绝不是“反影”！' },
+      { type: 'voice', lang: 'zh-CN', subj: '语文', tag: '语音背古诗', q: '请语音背出《暮江吟》后两句：“一道残阳铺水中，半江瑟瑟半江红。________，________。”', answerText: '可怜九月初三夜，露似真珠月似弓', keywords: ['九月初三', '珠', '月似弓'], exp: '正确诗句：可怜九月初三夜，露似真珠月似弓！注意默写时是“真珠”，不是“珍珠”哦！' },
+      { type: 'voice', lang: 'zh-CN', subj: '语文', tag: '语音背古诗', q: '请语音背出《出塞》后两句：“秦时明月汉时关，万里长征人未还。________，________。”', answerText: '但使龙城飞将在，不教胡马度阴山', keywords: ['龙城飞将', '阴山'], exp: '正确诗句：但使龙城飞将在，不教胡马度阴山！注意“度”没有三点水！' },
+      { type: 'voice', lang: 'zh-CN', subj: '语文', tag: '日积月累口答', q: '请语音接出下句：八字成语“差之毫厘，________”；“一言既出，________”。', answerText: '谬以千里；驷马难追', keywords: ['谬以千里', '驷马难追'], exp: '差之毫厘，谬以千里；一言既出，驷马难追。注意“谬”是言字旁，“驷”是马字旁！' },
+      { type: 'voice', lang: 'zh-CN', subj: '语文', tag: '小古文口译', q: '《王戎不取道旁李》中，“诸儿竞走取之”的“竞走”是什么意思？请语音说出意思。', answerText: '争着跑过去', keywords: ['争', '跑'], exp: '古文中“走”就是“跑”，“竞走”意思是“争着跑过去”！' },
+      { type: 'choice', subj: '语文', tag: '古诗易错字', q: '《鹿柴》中“____入深林，复照青苔上”，横线处书写完全正确的是？', opts: ['反影', '返景', '返影', '反景'], ans: 1, exp: '原文是“返景（yǐng）”，指夕阳返照的光，绝不能写成“反影”！' },
+      { type: 'choice', subj: '语文', tag: '第8课古诗', q: '《雪梅》中“梅雪争春未肯降，骚人____笔费评章”，教材原文是？', opts: ['搁笔', '阁笔', '各笔', '格笔'], ans: 1, exp: '教材原文是“阁笔”（放下笔），不是提手旁的“搁”！' },
+      { type: 'choice', subj: '语文', tag: '园地古诗', q: '《别董大》中“莫愁前路无知____”，下面书写完全正确的是？', opts: ['知已（半开口）', '知己（全开口）', '知巳（封口）', '知几'], ans: 1, exp: '“知己”是自己的“己”，要全开口哦！' },
+      { type: 'choice', subj: '语文', tag: '第27课古诗', q: '《夏日绝句》中“生当____人杰，死亦为鬼雄”，应该填？', opts: ['做', '作', '坐', '座'], ans: 1, exp: '原文是单人旁的“作”（生当作人杰）。' },
+      { type: 'choice', subj: '语文', tag: '专属错音', q: '大宝一单元错音纸条：“沉浸”的正确读音是？', opts: ['chén jìng（后鼻音）', 'chén jìn（前鼻音）', 'chéng jìn', 'chéng jìng'], ans: 1, exp: '“沉浸”读 chén jìn（前鼻音），记住“近”的读音！' },
+
+      // ==================== 杨奇函作文写作方法（睡前口头练 + 招式识别） ====================
+      { type: 'voice', lang: 'zh-CN', subj: '作文', tag: '一阶第1招口诀', q: '写活动总是“一笔带过”怎么办？杨奇函《状元满分写作》的“特写镜头”法，3 步口诀是什么？（语音说出来）', answerText: '拍动作 → 抓相似（比喻） → 照反应（围观/自己的反应）', keywords: ['动作', '相似', '反应'], exp: '“特写镜头”法三步：拍动作（拆成3个连续小动作）→ 抓相似（打个比方）→ 照反应（写旁边人或自己的反应）！' },
+      { type: 'voice', lang: 'zh-CN', subj: '作文', tag: '一阶第2招口诀', q: '写《我的心儿怦怦跳》时，不要干巴巴写“我很紧张”！“话幻境”法靠哪 3 样东西把内心写炸裂？（语音口答）', answerText: '内心对话（小人吵架）+ 看见幻觉 + 环境烘托', keywords: ['对话', '幻', '环境'], exp: '“话幻境”法：先写脑海里两个小人吵架（内心对话）→ 眼前仿佛出现夸张画面（幻觉）→ 借周围声音/光线烘托（环境）！' },
+      { type: 'voice', lang: 'zh-CN', subj: '作文', tag: '一阶第5招实战', q: '写《推荐一个好地方》（比如中山人才公园），用“远近人”法应该按哪 3 个顺序观察，绝不套假模板？', answerText: '远处有什么 → 近处有什么 → 人在干什么', keywords: ['远', '近', '人'], exp: '“远近人”法：先看远处（天/树/楼）→ 再看近处（具体2-3样景物+颜色）→ 最后写人在干什么（加动词让画面活起来）！' },
+      { type: 'voice', lang: 'zh-CN', subj: '作文', tag: '一阶第6招口诀', q: '作文结尾平淡凑字数时，“想·悔·悟”法有哪 3 种并列万能结尾句式？（语音说出其中任意 2 种就过关！）', answerText: '想挺美（每次看见就想起）/ 为啥悔（我为什么…）/ 教我悟（…使我明白…）', keywords: ['想', '悔', '悟'], minMatch: 2, exp: '原书 P205 “想·悔·悟”法是 3 种并列万能结尾：① 想挺美；② 为啥悔；③ 教我悟，按文章基调三选一！' },
+      { type: 'choice', subj: '作文', tag: '招式匹配', q: '想把人物说话写活，拒绝只会写“他说：……”，最应该祭出哪一招？', opts: ['“态声动”法（表态度+发声音+加动态）', '“远近人”法', '“上好佳”法', '“1131”法'], ans: 0, exp: '“态声动”法：先写态度神情（……地说），再1:1还原声音原话，最后补上动作神态！' },
+      { type: 'choice', subj: '作文', tag: '招式匹配', q: '写一件事避免写成流水账，用“对话带起因 → 动作写经过 → 心想说结果”的是原书哪一招？', opts: ['“话动心”法', '“风响了”法', '“地大物博”法', '“夸出积极”法'], ans: 0, exp: '原书 P132 正是“话动心”法：对话带起因 → 动作写经过 → 心想说结果，一招治好流水账！' },
+
+      // ==================== 英语词句听答（语音口答 + 真人音频听选） ====================
+      { type: 'voice', lang: 'en-US', subj: '英语', tag: 'U5 语音说句子', q: '“今天天气怎么样？”英文核心问句怎么说？请按麦克风直接说英文！', speakPrompt: 'What is the weather like today?', answerText: "What's the weather like today?", keywords: ['weather', 'like', 'today'], minMatch: 2, exp: 'Unit 5 核心必默句：What\'s the weather like today?' },
+      { type: 'voice', lang: 'en-US', subj: '英语', tag: 'U5 语音说单词', q: '请用英语语音说出这 3 个天气词：晴朗的、多风的、多雪的。', speakPrompt: 'sunny, windy, snowy', answerText: 'sunny, windy, snowy', keywords: ['sunny', 'windy', 'snowy'], minMatch: 2, exp: 'U5 天气核心词：sunny（晴朗的）、windy（多风的）、snowy（多雪的）！' },
+      { type: 'voice', lang: 'en-US', subj: '英语', tag: 'U6 语音说句子', q: '“这件毛衣是谁的？它是我的。”请用英语语音说出核心问答！', speakPrompt: 'Whose sweater is this? It is mine.', answerText: "Whose sweater is this? It's mine.", keywords: ['whose', 'sweater', 'mine'], minMatch: 2, exp: 'Unit 6 核心必默句：Whose sweater is this? It\'s mine.（单独说“我的”用 mine 不用 my！）' },
+      { type: 'voice', lang: 'en-US', subj: '英语', tag: 'U1-U4 语音说词组', q: '请用英语语音说出“消防队员”或“扫地”对应的英文词组！', speakPrompt: 'firefighter, sweep the floor', answerText: 'firefighter / sweep the floor', keywords: ['firefighter', 'sweep', 'floor'], minMatch: 1, exp: 'firefighter（消防队员，U4）、sweep the floor（扫地，U1）都是四上新版高频黑体词！' },
+      { type: 'choice', subj: '英语', tag: 'U1 家人职业', q: '“公司职员”在四年级上册新版英语书里对应的词组是？', speakPrompt: 'office worker', opts: ['factory worker', 'office worker', 'delivery worker', 'police officer'], ans: 1, exp: 'office worker 是公司职员；factory worker 是工厂工人，delivery worker 是快递员！' },
+      { type: 'choice', subj: '英语', tag: 'U2 好朋友', q: '“他既高又壮，留着短发。”哪一句完全正确？', speakPrompt: "He's tall and strong. He has short hair.", opts: ['He\'s tall and strong. He have short hair.', 'He\'s tall and strong. He has short hair.', 'He\'s tall and quiet. He is short hair.', 'His tall and strong. He has short hair.'], ans: 1, exp: '第三人称单数 He 表示“有”用 has 不用 have！' },
+      { type: 'choice', subj: '英语', tag: 'U3 社区场所', q: '“在我们社区有一个图书馆。”正确的是？', speakPrompt: 'There is a library in our community.', opts: ['There are a library in our community.', 'There is a library in our community.', 'There have a library in our community.', 'It is a library in our community.'], ans: 1, exp: '单数 a library 配 There is！' },
+      { type: 'choice', subj: '英语', tag: 'U6 四季单词', q: '“秋天”和“树叶（复数）”对应的单词分别是？', speakPrompt: 'autumn, leaves', opts: ['spring / leafs', 'autumn / leaves', 'winter / leaf', 'summer / leaves'], ans: 1, exp: 'autumn 是秋天；leaf 的复数要变 f 为 v 加 es → leaves！' }
     ];
 
     const TIPS = [
@@ -2927,15 +2949,37 @@
       saveState(); renderErrors(); renderHome();
     }
 
-    /* 5-Min Quiz */
+    /* 5-Min Bedside Quiz (Chinese, Writing, English + Voice-to-Text) */
+    let quizRecognizer = null;
+    let quizListening = false;
+
+    function stopQuizVoiceInput() {
+      if (quizRecognizer) {
+        try { quizRecognizer.stop(); } catch (e) {}
+      }
+      quizListening = false;
+      const btn = document.getElementById('quizMicBtn');
+      if (btn) btn.textContent = '点击开始语音答题';
+    }
+
     function selectQuizSubj(subj) {
       quizSubj = subj;
       document.querySelectorAll('[data-q-subj]').forEach(b => b.classList.toggle('active', b.dataset.qSubj === subj));
     }
 
     function startQuiz() {
+      stopQuizVoiceInput();
       const pool = QUIZ_BANK.filter(q => quizSubj === 'all' || q.subj === quizSubj);
-      const qs = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
+      // Mix at least 2-3 voice questions when available so bedside oral practice feels natural
+      const voicePool = pool.filter(q => q.type === 'voice').sort(() => Math.random() - 0.5);
+      const choicePool = pool.filter(q => q.type !== 'voice').sort(() => Math.random() - 0.5);
+      const picked = [...voicePool.slice(0, 3), ...choicePool.slice(0, 2)];
+      while (picked.length < 5 && picked.length < pool.length) {
+        const rest = pool.filter(x => !picked.includes(x));
+        if (!rest.length) break;
+        picked.push(rest[Math.floor(Math.random() * rest.length)]);
+      }
+      const qs = picked.sort(() => Math.random() - 0.5).slice(0, 5);
       quizSession = { questions: qs, idx: 0, score: 0, answered: false };
       document.getElementById('quizSetupCard').style.display = 'none';
       document.getElementById('quizResultCard').style.display = 'none';
@@ -2944,42 +2988,118 @@
     }
 
     function renderQuizQ() {
+      stopQuizVoiceInput();
       const q = quizSession.questions[quizSession.idx];
       quizSession.answered = false;
+      const isVoice = q.type === 'voice';
       document.getElementById('quizCounter').textContent = `第 ${quizSession.idx + 1} / ${quizSession.questions.length} 题`;
       document.getElementById('quizSubjTag').textContent = `${q.subj} · ${q.tag}`;
+      const modeTag = document.getElementById('quizModeTag');
+      if (modeTag) modeTag.textContent = isVoice ? '语音口答题' : '快速点选题';
       document.getElementById('quizQuestion').textContent = q.q;
       document.getElementById('quizFeedback').style.display = 'none';
       document.getElementById('quizNextBtn').style.display = 'none';
       document.getElementById('quizSaveErrBtn').style.display = 'none';
 
-      const letters = ['A', 'B', 'C', 'D'];
-      document.getElementById('quizOptions').innerHTML = q.opts.map((opt, i) => `
-        <button class="quiz-option" id="qopt-${i}" onclick="answerQuiz(${i})">
-          <span class="tag tag-sky mono">${letters[i]}</span>
-          <span>${escapeHtml(opt)}</span>
-        </button>
-      `).join('');
+      const audioWrap = document.getElementById('quizAudioWrap');
+      if (audioWrap) {
+        if (q.speakPrompt && q.subj === '英语' && !isVoice) {
+          audioWrap.style.display = 'block';
+          audioWrap.innerHTML = `<button class="btn btn-soft btn-sm" type="button" onclick="speakEn('${q.speakPrompt.replace(/'/g, "\\'")}', 0.85)">听标准英文示范发音</button>`;
+        } else {
+          audioWrap.style.display = 'none';
+          audioWrap.innerHTML = '';
+        }
+      }
+
+      const optBox = document.getElementById('quizOptions');
+      const voiceWrap = document.getElementById('quizVoiceWrap');
+      if (isVoice) {
+        optBox.innerHTML = '';
+        voiceWrap.style.display = 'block';
+        const inp = document.getElementById('quizVoiceInput');
+        if (inp) {
+          inp.value = '';
+          inp.placeholder = q.lang === 'en-US' ? '点上方说话，或用平板键盘语音输入英文...' : '点上方说话，或用平板键盘语音输入中文答案...';
+        }
+        const st = document.getElementById('quizVoiceStatus');
+        if (st) st.textContent = q.lang === 'en-US' ? '已自动切换英语识别（微信里可直接点输入框用键盘语音键说话）' : '已自动切换中文识别（微信里可直接点输入框用键盘语音键说话）';
+      } else {
+        voiceWrap.style.display = 'none';
+        const letters = ['A', 'B', 'C', 'D'];
+        optBox.innerHTML = q.opts.map((opt, i) => `
+          <button class="quiz-option" id="qopt-${i}" onclick="answerQuiz(${i})">
+            <span class="tag tag-sky mono">${letters[i]}</span>
+            <span>${escapeHtml(opt)}</span>
+          </button>
+        `).join('');
+      }
     }
 
-    function answerQuiz(choice) {
-      if (quizSession.answered) return;
-      quizSession.answered = true;
-      const q = quizSession.questions[quizSession.idx];
-      const ok = choice === q.ans;
-      if (ok) quizSession.score++;
+    function toggleQuizVoiceInput() {
+      const q = quizSession && quizSession.questions[quizSession.idx];
+      if (!q || quizSession.answered) return;
+      if (quizListening) {
+        stopQuizVoiceInput();
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const st = document.getElementById('quizVoiceStatus');
+      const btn = document.getElementById('quizMicBtn');
+      const inp = document.getElementById('quizVoiceInput');
+      if (!SR) {
+        if (st) st.textContent = '当前内置浏览器未开放网页麦克风，请直接点下方输入框，用平板/手机键盘自带的“语音麦克风”说话转文字！';
+        if (inp) inp.focus();
+        showToast('请点输入框直接用系统键盘语音说话！');
+        return;
+      }
+      try {
+        quizRecognizer = new SR();
+        quizRecognizer.lang = q.lang || 'zh-CN';
+        quizRecognizer.interimResults = true;
+        quizRecognizer.continuous = false;
+        quizRecognizer.onstart = () => {
+          quizListening = true;
+          if (btn) btn.textContent = '正在听大宝说话... (点此停止)';
+          if (st) st.textContent = '请大声清晰说出答案...';
+        };
+        quizRecognizer.onresult = evt => {
+          let txt = '';
+          for (let i = 0; i < evt.results.length; i++) {
+            txt += evt.results[i][0].transcript;
+          }
+          if (inp) inp.value = txt.trim();
+        };
+        quizRecognizer.onerror = e => {
+          stopQuizVoiceInput();
+          if (st) st.textContent = '麦克风未授权或当前环境受限，请直接点输入框用系统键盘语音说话！';
+        };
+        quizRecognizer.onend = () => {
+          stopQuizVoiceInput();
+          if (st && inp && inp.value.trim()) st.textContent = '语音已转成文字！点右侧「核对答案」即可判分。';
+        };
+        quizRecognizer.start();
+      } catch (e) {
+        stopQuizVoiceInput();
+        if (inp) inp.focus();
+        showToast('请直接点输入框使用系统键盘语音转文字');
+      }
+    }
 
-      q.opts.forEach((_, i) => {
-        const b = document.getElementById('qopt-' + i);
-        if (i === q.ans) b.classList.add('correct');
-        else if (i === choice && !ok) b.classList.add('wrong');
-      });
+    function finalizeQuizQuestion(ok, customPrefix) {
+      quizSession.answered = true;
+      stopQuizVoiceInput();
+      const q = quizSession.questions[quizSession.idx];
+      if (ok) quizSession.score++;
 
       const fb = document.getElementById('quizFeedback');
       fb.style.display = 'block';
       fb.style.background = ok ? 'var(--xp-soft)' : 'var(--danger-soft)';
       fb.style.color = ok ? '#2D672C' : '#9C3A3A';
-      fb.innerHTML = `<strong>${ok ? '回答正确！思路非常清晰' : '差一点点，看看防坑口诀：'}</strong><div style="margin-top:4px;font-size:13.5px;">${escapeHtml(q.exp)}</div>`;
+      const refLine = q.answerText ? `<div style="margin-top:4px;font-size:13.5px;"><strong>参考答案：</strong>${escapeHtml(q.answerText)}</div>` : '';
+      const audioBtn = (q.type === 'voice' && q.speakPrompt)
+        ? `<div style="margin-top:8px;"><button class="btn btn-soft btn-sm" type="button" onclick="speakEn('${q.speakPrompt.replace(/'/g, "\\'")}', 0.85)">听一遍标准英文发音</button></div>` : '';
+      fb.innerHTML = `<strong>${customPrefix || (ok ? '回答正确！表达非常清晰' : '差一点点，看看标准答案与口诀：')}</strong>${refLine}<div style="margin-top:4px;font-size:13.5px;">${escapeHtml(q.exp)}</div>${audioBtn}`;
 
       if (ok) playXpSound();
       else document.getElementById('quizSaveErrBtn').style.display = 'inline-flex';
@@ -2989,10 +3109,45 @@
       nb.textContent = quizSession.idx === quizSession.questions.length - 1 ? '查看通关成绩' : '下一题';
     }
 
+    function submitVoiceQuiz() {
+      if (!quizSession || quizSession.answered) return;
+      const q = quizSession.questions[quizSession.idx];
+      const val = (document.getElementById('quizVoiceInput').value || '').trim();
+      if (!val) {
+        showToast('先说出或输入答案，也可以由爸爸直接点下方快捷判定！');
+        return;
+      }
+      const norm = val.toLowerCase().replace(/[\s，。！？,.!?'"’‘“”\-]/g, '');
+      const kws = q.keywords || [];
+      const minNeed = q.minMatch || Math.max(1, Math.ceil(kws.length * 0.6));
+      const matched = kws.filter(k => norm.includes(k.toLowerCase().replace(/\s+/g, ''))).length;
+      const ok = matched >= minNeed;
+      finalizeQuizQuestion(ok, ok ? `语音核对通过！你答得太棒了（“${val}”）` : `语音识别为“${val}”，对照标准答案看看：`);
+    }
+
+    function judgeVoiceQuizManual(isCorrect) {
+      if (!quizSession || quizSession.answered) return;
+      finalizeQuizQuestion(!!isCorrect, isCorrect ? '爸爸确认：大宝口头答对啦！' : '没关系，记住口诀下次秒答！');
+    }
+
+    function answerQuiz(choice) {
+      if (quizSession.answered) return;
+      const q = quizSession.questions[quizSession.idx];
+      const ok = choice === q.ans;
+
+      q.opts.forEach((_, i) => {
+        const b = document.getElementById('qopt-' + i);
+        if (i === q.ans) b.classList.add('correct');
+        else if (i === choice && !ok) b.classList.add('wrong');
+      });
+      finalizeQuizQuestion(ok);
+    }
+
     function archiveCurrentQuizError() {
       const q = quizSession.questions[quizSession.idx];
       if (state.errors.some(e => e.q === q.q)) return showToast('这道题已经在错题熔炉里啦');
-      state.errors.unshift({ id: 'err-' + Date.now(), subj: q.subj, tag: q.tag, q: q.q, a: q.opts[q.ans], tip: q.exp, streak: 0, sealed: false });
+      const ansStr = q.type === 'voice' ? (q.answerText || '') : (q.opts[q.ans] || '');
+      state.errors.unshift({ id: 'err-' + Date.now(), subj: q.subj === '作文' ? '语文' : q.subj, tag: q.tag, q: q.q, a: ansStr, tip: q.exp, streak: 0, sealed: false });
       saveState();
       document.getElementById('quizSaveErrBtn').style.display = 'none';
       showToast('已收入错题熔炉，准备车轮战封印');
