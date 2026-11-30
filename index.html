@@ -1414,6 +1414,27 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="wordPackModal">
+    <div class="modal-box" style="max-width:620px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <div class="card-title" id="wpModalTitle">单词组详情</div>
+          <div class="card-sub mono" id="wpModalMeta" style="margin-top:2px;"></div>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="closeWordPackModal()">关闭</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="wpSpeakAllBtn" onclick="speakActiveWordPack()">整组逐词听发音</button>
+          <button class="btn btn-soft btn-sm" id="wpMaskBtn" onclick="toggleWpModalMask()">遮盖中文自测</button>
+        </div>
+        <span style="font-size:12px;color:var(--ink-muted);">点击任意单词即可单独听真人发音</span>
+      </div>
+      <div id="wpModalWords" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:46vh;overflow-y:auto;padding:2px;"></div>
+      <div id="wpModalActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);"></div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================================
        1. 高定矢量 MC 像素风 SVG 图标与场景库（零 Emoji、单文件自包含、高清不裂图）
@@ -2773,6 +2794,19 @@
     let storyFollowTimer = null;
     let storyStatusMsg = '';
     let selectedWordKey = '';
+    let wordPackTimer = null;
+    let wordPackSpeakingId = '';
+    let wordPackSpeakingWordIdx = -1;
+    let activeWordPackId = '';
+    let wpModalMaskCn = false;
+    let speechSeqId = 0;
+    const deskAudio = new Audio();
+    deskAudio.preload = 'auto';
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
 
     function pickEnVoice() {
       if (!('speechSynthesis' in window)) return null;
@@ -2783,28 +2817,102 @@
         || null;
     }
 
+    function stopWordPackSpeech(rerenderModal = true) {
+      clearTimeout(wordPackTimer);
+      wordPackTimer = null;
+      wordPackSpeakingId = '';
+      wordPackSpeakingWordIdx = -1;
+      if (rerenderModal && activeWordPackId) renderWordPackModal();
+    }
+
+    function stopAllAudioOnly() {
+      speechSeqId++;
+      try {
+        deskAudio.onended = null;
+        deskAudio.onerror = null;
+        deskAudio.pause();
+        deskAudio.currentTime = 0;
+      } catch (e) {}
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
     function stopSpeech() {
       clearTimeout(storyFollowTimer);
       storyFollowMode = false;
       storySpeakingIdx = -1;
       storyStatusMsg = '';
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopWordPackSpeech(true);
+      stopAllAudioOnly();
       renderMcStory();
     }
 
-    function speakEn(text, rate, onEnd) {
+    function speakByWebSpeech(text, rate, onEnd, seq) {
       if (!('speechSynthesis' in window)) {
-        showToast('当前浏览器不支持离线语音，请用 Edge / Chrome / Safari 打开');
+        showToast('当前环境无可用语音引擎，请联网或换 Edge / Chrome / Safari 打开');
+        if (onEnd && seq === speechSeqId) onEnd();
         return;
       }
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = rate || storyRate;
-      const v = pickEnVoice();
-      if (v) u.voice = v;
-      if (onEnd) u.onend = onEnd;
-      window.speechSynthesis.speak(u);
+      const startSpeak = () => {
+        if (seq !== speechSeqId) return;
+        try { window.speechSynthesis.resume(); } catch (e) {}
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = rate || storyRate;
+        const v = pickEnVoice();
+        if (v) u.voice = v;
+        window.__deskUtterance = u;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          if (onEnd && seq === speechSeqId) onEnd();
+        };
+        u.onend = finish;
+        u.onerror = finish;
+        window.speechSynthesis.speak(u);
+      };
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        setTimeout(startSpeak, 60);
+      } else {
+        startSpeak();
+      }
+    }
+
+    function speakEn(text, rate, onEnd) {
+      const cleanText = String(text || '').trim();
+      if (!cleanText) {
+        if (onEnd) onEnd();
+        return;
+      }
+      stopAllAudioOnly();
+      const mySeq = speechSeqId;
+      const targetRate = Math.max(0.65, Math.min(1.2, rate || storyRate));
+
+      if (navigator.onLine !== false && cleanText.length <= 180) {
+        let settled = false;
+        const fallback = () => {
+          if (settled || mySeq !== speechSeqId) return;
+          settled = true;
+          speakByWebSpeech(cleanText, targetRate, onEnd, mySeq);
+        };
+        deskAudio.onended = () => {
+          if (settled || mySeq !== speechSeqId) return;
+          settled = true;
+          if (onEnd) onEnd();
+        };
+        deskAudio.onerror = fallback;
+        deskAudio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&type=2`;
+        deskAudio.playbackRate = targetRate;
+        const p = deskAudio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(fallback);
+        }
+        return;
+      }
+      speakByWebSpeech(cleanText, targetRate, onEnd, mySeq);
     }
 
     function toggleStoryRate() {
@@ -2885,13 +2993,141 @@
       showToast(`已将 "${word}" 收入错题熔炉！`);
     }
 
+    function parseWordPackItems(pack) {
+      return String(pack.words || '').split(/[,，]/).map(raw => {
+        const t = raw.trim();
+        if (!t) return null;
+        const m = t.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
+        if (m) {
+          const en = m[1].trim();
+          return { en, cn: m[2].trim(), speak: en.replace(/\//g, ', ') };
+        }
+        return { en: t, cn: '', speak: t.replace(/\//g, ', ') };
+      }).filter(Boolean);
+    }
+
     function speakWordPack(evt, id) {
-      evt.stopPropagation();
+      if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
       const p = EN_WORD_PACKS.find(x => x.id === id);
       if (!p) return;
-      const onlyEn = p.words.replace(/（[^）]*）|\([^)]*\)/g, '').replace(/\//g, ', ');
-      speakEn(onlyEn, 0.78);
-      showToast(`正在慢速朗读：${p.title}`);
+      if (wordPackSpeakingId === id) {
+        stopWordPackSpeech(true);
+        stopAllAudioOnly();
+        showToast('已停止朗读');
+        return;
+      }
+      const items = parseWordPackItems(p);
+      if (!items.length) return;
+      stopWordPackSpeech(false);
+      wordPackSpeakingId = id;
+      const runWord = idx => {
+        if (wordPackSpeakingId !== id) return;
+        if (idx >= items.length) {
+          stopWordPackSpeech(true);
+          showToast(`朗读完成：${p.title}`);
+          return;
+        }
+        wordPackSpeakingWordIdx = idx;
+        if (activeWordPackId === id) renderWordPackModal();
+        const cur = items[idx];
+        showToast(`正在朗读 (${idx + 1}/${items.length})：${cur.en}`);
+        speakEn(cur.speak, 0.85, () => {
+          if (wordPackSpeakingId !== id) return;
+          wordPackTimer = setTimeout(() => runWord(idx + 1), 520);
+        });
+      };
+      runWord(0);
+    }
+
+    function openWordPackModal(id) {
+      ensureWordProgress();
+      activeWordPackId = id;
+      renderWordPackModal();
+      openModal('wordPackModal');
+    }
+
+    function closeWordPackModal() {
+      stopWordPackSpeech(false);
+      stopAllAudioOnly();
+      activeWordPackId = '';
+      closeModal('wordPackModal');
+    }
+
+    function toggleWpModalMask() {
+      wpModalMaskCn = !wpModalMaskCn;
+      renderWordPackModal();
+    }
+
+    function speakSinglePackWord(idx) {
+      const p = EN_WORD_PACKS.find(x => x.id === activeWordPackId);
+      if (!p) return;
+      const items = parseWordPackItems(p);
+      const cur = items[idx];
+      if (!cur) return;
+      stopWordPackSpeech(false);
+      wordPackSpeakingId = activeWordPackId;
+      wordPackSpeakingWordIdx = idx;
+      renderWordPackModal();
+      speakEn(cur.speak, 0.85, () => {
+        if (wordPackSpeakingId === activeWordPackId && wordPackSpeakingWordIdx === idx) {
+          wordPackSpeakingId = '';
+          wordPackSpeakingWordIdx = -1;
+          renderWordPackModal();
+        }
+      });
+    }
+
+    function speakActiveWordPack() {
+      if (!activeWordPackId) return;
+      speakWordPack(null, activeWordPackId);
+    }
+
+    function renderWordPackModal() {
+      if (!activeWordPackId) return;
+      const p = EN_WORD_PACKS.find(x => x.id === activeWordPackId);
+      if (!p) return;
+      ensureWordProgress();
+      const pr = state.wordProgress[p.id] || { stage: 0, nextDue: null };
+      const badgeText = s => s === 0 ? '待学习' : s === 4 ? '永久入库' : `防遗忘 ${s}/3`;
+      const items = parseWordPackItems(p);
+      const isPlaying = wordPackSpeakingId === p.id;
+
+      const titleEl = document.getElementById('wpModalTitle');
+      const metaEl = document.getElementById('wpModalMeta');
+      const speakBtn = document.getElementById('wpSpeakAllBtn');
+      const maskBtn = document.getElementById('wpMaskBtn');
+      const wordsBox = document.getElementById('wpModalWords');
+      const actBox = document.getElementById('wpModalActions');
+
+      if (titleEl) titleEl.textContent = p.title;
+      if (metaEl) metaEl.textContent = `${p.unit} · 状态：${badgeText(pr.stage)} · ${pr.nextDue ? '下次防遗忘：' + pr.nextDue : '尚未开启防遗忘循环'}`;
+      if (speakBtn) speakBtn.textContent = isPlaying ? '停止朗读' : '整组逐词听发音';
+      if (maskBtn) maskBtn.textContent = wpModalMaskCn ? '显示中文释义' : '遮盖中文自测';
+
+      if (wordsBox) {
+        wordsBox.innerHTML = items.map((w, idx) => {
+          const active = isPlaying && wordPackSpeakingWordIdx === idx;
+          return `<button type="button" onclick="speakSinglePackWord(${idx})" style="text-align:left;cursor:pointer;padding:10px 12px;border-radius:12px;border:1.5px solid ${active ? 'var(--xp)' : 'var(--border)'};background:${active ? 'var(--xp-soft)' : '#FFFDF9'};display:flex;flex-direction:column;gap:4px;transition:all 0.15s;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong class="mono" style="font-size:14.5px;color:var(--ink);">${escapeHtml(w.en)}</strong>
+              <span style="font-size:11px;color:${active ? 'var(--xp-dark)' : 'var(--sky-dark)'};font-weight:800;">${active ? '朗读中' : '点读'}</span>
+            </div>
+            ${w.cn ? `<div style="font-size:12px;color:${wpModalMaskCn ? 'transparent' : 'var(--ink-muted)'};background:${wpModalMaskCn ? '#EEDFC7' : 'transparent'};border-radius:6px;padding:${wpModalMaskCn ? '1px 5px' : '0'};user-select:none;">${escapeHtml(w.cn)}</div>` : `<div style="font-size:11px;color:var(--ink-muted);">点一下听发音</div>`}
+          </button>`;
+        }).join('');
+      }
+
+      if (actBox) {
+        const primaryLabel = pr.stage === 0
+          ? '今日背完，开启 1-4-12 防遗忘 (+25 XP)'
+          : pr.stage < 4
+            ? '抽查全对，晋级下一轮 (+20 XP)'
+            : '重新放回防遗忘队列';
+        actBox.innerHTML = `
+          <button class="btn btn-xp btn-sm" onclick="toggleWordPackStart('${p.id}')">${primaryLabel}</button>
+          ${pr.stage > 0 && pr.stage < 4 ? `<button class="btn btn-soft btn-sm" onclick="failWordReview('${p.id}')">有卡壳，明天再查</button>` : ''}
+        `;
+      }
     }
 
     function tokenizeLine(line) {
@@ -2998,20 +3234,21 @@
         grid.innerHTML = EN_WORD_PACKS.map(p => {
           const pr = state.wordProgress[p.id] || { stage: 0, nextDue: null };
           const cls = pr.stage === 4 ? 'all-done' : pr.stage > 0 ? 'current' : '';
-          return `<div class="sched-day ${cls}" onclick="toggleWordPackStart('${p.id}')">
+          return `<div class="sched-day ${cls}" onclick="openWordPackModal('${p.id}')">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
               <strong style="font-size:13px;">${p.title}</strong>
               <span class="tag mono ${pr.stage === 4 ? 'tag-xp' : pr.stage > 0 ? 'tag-sky' : 'tag-oak'}">${badgeText(pr.stage)}</span>
             </div>
             <div style="font-size:12px;color:var(--ink-muted);line-height:1.5;">${p.words}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;">
-              <span class="mono" style="font-size:11px;color:var(--sky-dark);">${pr.nextDue ? `下次防遗忘：${pr.nextDue}` : '点击卡片打勾学习'}</span>
+              <span class="mono" style="font-size:11px;color:var(--sky-dark);">${pr.nextDue ? `下次防遗忘：${pr.nextDue}` : '点开逐词听读 / 打卡'}</span>
               <button class="btn btn-soft btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" onclick="speakWordPack(event, '${p.id}')">听发音</button>
             </div>
           </div>`;
         }).join('');
       }
       renderMcStory();
+      if (activeWordPackId) renderWordPackModal();
     }
 
     /* =========================================================================
@@ -3621,7 +3858,12 @@
     }
 
     document.querySelectorAll('.modal-backdrop').forEach(m => {
-      m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+      m.addEventListener('click', e => {
+        if (e.target === m) {
+          if (m.id === 'wordPackModal') closeWordPackModal();
+          else m.classList.remove('open');
+        }
+      });
     });
 
     initStaticIcons();
