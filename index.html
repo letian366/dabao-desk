@@ -1407,17 +1407,20 @@
           <div class="card" id="quizSetupCard">
             <div class="card-header">
               <div>
-                <div class="card-title">5 分钟睡前语英闪电小测（支持语音转文字快答）</div>
-                <div class="card-sub">专为床上拿平板设计：不放需要草稿纸的数学题，聚焦语文背诵默写、杨奇函作文招式与英语词句，动口说话就能快速答题！</div>
+                <div class="card-title">5 分钟睡前语英闪电小测（艾宾浩斯 1-4-12 天防遗忘实战）</div>
+                <div class="card-sub">不放数学题！系统自动从大宝已学单词、古诗背诵、杨奇函作文招式与错题中，按艾宾浩斯遗忘曲线优先抽题，动口语音答题，玩着玩着就把防遗忘执行完！</div>
               </div>
             </div>
+            <div id="quizSrsBanner" style="margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--sky-soft);border:1px solid #C8DFEE;font-size:12.5px;font-weight:800;color:var(--sky-dark);">
+              艾宾浩斯雷达扫描中...
+            </div>
             <div class="filter-bar">
-              <button class="pill-tab active" data-q-subj="all" onclick="selectQuizSubj('all')">睡前语英混考 (5题)</button>
+              <button class="pill-tab active" data-q-subj="all" onclick="selectQuizSubj('all')">艾宾浩斯智能混考 (5题)</button>
               <button class="pill-tab" data-q-subj="语文" onclick="selectQuizSubj('语文')">语文背诵与默写</button>
               <button class="pill-tab" data-q-subj="作文" onclick="selectQuizSubj('作文')">杨奇函写作方法</button>
-              <button class="pill-tab" data-q-subj="英语" onclick="selectQuizSubj('英语')">英语词句听答</button>
+              <button class="pill-tab" data-q-subj="英语" onclick="selectQuizSubj('英语')">已学英语防遗忘</button>
             </div>
-            <button class="btn btn-xp" style="min-width:220px;" onclick="startQuiz()">开启睡前 5 题语音副本</button>
+            <button class="btn btn-xp" style="min-width:240px;" onclick="startQuiz()">开启艾宾浩斯 5 题语音副本</button>
           </div>
 
           <div class="card" id="quizPlayCard" style="display:none;">
@@ -2949,9 +2952,112 @@
       saveState(); renderErrors(); renderHome();
     }
 
-    /* 5-Min Bedside Quiz (Chinese, Writing, English + Voice-to-Text) */
+    /* 5-Min Bedside Quiz (Ebbinghaus 1-4-12 Spaced Repetition + Voice-to-Text) */
     let quizRecognizer = null;
     let quizListening = false;
+    const QUIZ_SRS_GAPS = [1, 4, 12];
+
+    function ensureQuizSrs() {
+      if (!state.quizSrs || typeof state.quizSrs !== 'object') {
+        state.quizSrs = {};
+      }
+    }
+
+    function getQuizKey(q) {
+      return q.srsKey || `${q.subj}::${q.tag}::${q.q.slice(0, 18)}`;
+    }
+
+    function buildEbbinghausPool(subjFilter) {
+      ensureWordProgress();
+      ensureQuizSrs();
+      const today = todayDateStr(0);
+      const list = [];
+
+      // 1. Dynamic English questions from learned word packs (stage > 0)
+      if (subjFilter === 'all' || subjFilter === '英语') {
+        EN_WORD_PACKS.forEach(p => {
+          const pr = state.wordProgress[p.id];
+          if (!pr || pr.stage <= 0) return;
+          const items = parseWordPackItems(p);
+          if (!items.length) return;
+          const sample = items.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+          const hasCn = sample.some(x => x.cn);
+          const due = pr.stage < 4 && pr.nextDue && pr.nextDue <= today;
+          const stageLabel = pr.stage >= 4 ? '已掌握巩固' : due ? `艾宾浩斯·第${QUIZ_SRS_GAPS[pr.stage - 1] || 1}天到期` : `已学防遗忘 ${pr.stage}/3`;
+          const enWords = sample.map(x => x.en).join(', ');
+          const qText = hasCn
+            ? `【已学词防遗忘 · ${p.unit}】请语音说出这些中文对应的英文单词：${sample.map(x => x.cn || x.en).join('、')}`
+            : `【已学词防遗忘 · ${p.unit}】请语音读出并说出这 3 个已通单词的意思：${enWords}`;
+          list.push({
+            type: 'voice',
+            lang: 'en-US',
+            subj: '英语',
+            tag: stageLabel,
+            q: qText,
+            speakPrompt: enWords,
+            answerText: sample.map(x => x.cn ? `${x.en} (${x.cn})` : x.en).join(' / '),
+            keywords: sample.map(x => x.en.split('/')[0].trim()),
+            minMatch: Math.max(1, Math.min(2, sample.length)),
+            exp: `来自大宝已学进度【${p.title}】：${sample.map(x => x.cn ? `${x.en}=${x.cn}` : x.en).join('，')}。`,
+            srsKey: `pack::${p.id}`,
+            packId: p.id,
+            priority: due ? 100 : (pr.stage < 4 ? 70 : 25)
+          });
+        });
+      }
+
+      // 2. Dynamic questions from unsealed Chinese/English errors (车轮战优先)
+      (state.errors || []).forEach(e => {
+        if (e.sealed) return;
+        const matchSubj = subjFilter === 'all' || e.subj === subjFilter || (subjFilter === '作文' && e.subj === '语文');
+        if (!matchSubj || e.subj === '数学') return;
+        list.push({
+          type: 'voice',
+          lang: e.subj === '英语' ? 'en-US' : 'zh-CN',
+          subj: e.subj,
+          tag: '残血错题车轮战',
+          q: `【错题复仇】${e.q}`,
+          answerText: e.a,
+          keywords: String(e.a || '').split(/[\s，。、/—-]+/).filter(x => x.length >= 2).slice(0, 3),
+          minMatch: 1,
+          exp: e.tip || `正确答案：${e.a}`,
+          srsKey: `err::${e.id}`,
+          errId: e.id,
+          priority: 95
+        });
+      });
+
+      // 3. Static QUIZ_BANK items scored by Ebbinghaus 1-4-12 state
+      QUIZ_BANK.forEach(q => {
+        if (subjFilter !== 'all' && q.subj !== subjFilter) return;
+        const key = getQuizKey(q);
+        const rec = state.quizSrs[key] || { stage: 0, nextDue: null };
+        const isDue = rec.stage > 0 && rec.stage < 4 && rec.nextDue && rec.nextDue <= today;
+        const srsTag = isDue
+          ? `艾宾浩斯·第${QUIZ_SRS_GAPS[rec.stage - 1] || 1}天到期`
+          : rec.stage >= 4
+            ? '已牢记抽查'
+            : rec.stage > 0
+              ? `防遗忘 ${rec.stage}/3`
+              : q.tag;
+        const prio = isDue ? 90 : rec.stage === 0 ? 55 : rec.stage < 4 ? 40 : 15;
+        list.push({ ...q, tag: srsTag, srsKey: key, priority: prio });
+      });
+
+      return list;
+    }
+
+    function renderQuizSrsBanner() {
+      const box = document.getElementById('quizSrsBanner');
+      if (!box) return;
+      ensureQuizSrs();
+      const pool = buildEbbinghausPool(quizSubj);
+      const dueCount = pool.filter(x => x.priority >= 90).length;
+      const masteredCount = Object.values(state.quizSrs).filter(r => r && r.stage >= 4).length;
+      box.innerHTML = dueCount > 0
+        ? `艾宾浩斯防遗忘雷达：当前有 <strong>${dueCount} 题到期/残血待复查</strong>（本局将自动优先抽取，玩完即完成今日抗遗忘！） · 已永久牢记 ${masteredCount} 题`
+        : `艾宾浩斯防遗忘雷达：到期队列已清空！本局将从已学语英与作文招式中智能随机抽 5 题巩固 · 已永久牢记 ${masteredCount} 题`;
+    }
 
     function stopQuizVoiceInput() {
       if (quizRecognizer) {
@@ -2965,21 +3071,17 @@
     function selectQuizSubj(subj) {
       quizSubj = subj;
       document.querySelectorAll('[data-q-subj]').forEach(b => b.classList.toggle('active', b.dataset.qSubj === subj));
+      renderQuizSrsBanner();
     }
 
     function startQuiz() {
       stopQuizVoiceInput();
-      const pool = QUIZ_BANK.filter(q => quizSubj === 'all' || q.subj === quizSubj);
-      // Mix at least 2-3 voice questions when available so bedside oral practice feels natural
-      const voicePool = pool.filter(q => q.type === 'voice').sort(() => Math.random() - 0.5);
-      const choicePool = pool.filter(q => q.type !== 'voice').sort(() => Math.random() - 0.5);
-      const picked = [...voicePool.slice(0, 3), ...choicePool.slice(0, 2)];
-      while (picked.length < 5 && picked.length < pool.length) {
-        const rest = pool.filter(x => !picked.includes(x));
-        if (!rest.length) break;
-        picked.push(rest[Math.floor(Math.random() * rest.length)]);
-      }
-      const qs = picked.sort(() => Math.random() - 0.5).slice(0, 5);
+      const pool = buildEbbinghausPool(quizSubj);
+      // Sort by Ebbinghaus priority + slight randomness within same priority band
+      const scored = pool
+        .map(q => ({ q, score: (q.priority || 50) + Math.random() * 18 }))
+        .sort((a, b) => b.score - a.score);
+      const qs = scored.slice(0, 5).map(x => x.q);
       quizSession = { questions: qs, idx: 0, score: 0, answered: false };
       document.getElementById('quizSetupCard').style.display = 'none';
       document.getElementById('quizResultCard').style.display = 'none';
@@ -3089,8 +3191,33 @@
     function finalizeQuizQuestion(ok, customPrefix) {
       quizSession.answered = true;
       stopQuizVoiceInput();
+      ensureQuizSrs();
       const q = quizSession.questions[quizSession.idx];
       if (ok) quizSession.score++;
+
+      // Update Ebbinghaus 1-4-12 SRS node automatically!
+      const key = getQuizKey(q);
+      const cur = state.quizSrs[key] || { stage: 0, nextDue: null };
+      let srsNote = '';
+      if (ok) {
+        const nextStage = Math.min(4, cur.stage + 1);
+        const gap = QUIZ_SRS_GAPS[nextStage - 1];
+        state.quizSrs[key] = { stage: nextStage, nextDue: nextStage >= 4 ? null : todayDateStr(gap) };
+        srsNote = nextStage >= 4
+          ? '艾宾浩斯追踪：已通过 1-4-12 全部复查，永久牢记！'
+          : `艾宾浩斯追踪：已记牢！系统将在 ${gap} 天后再次自动抽查巩固。`;
+        if (q.errId) {
+          const errObj = state.errors.find(e => e.id === q.errId);
+          if (errObj && !errObj.sealed) {
+            errObj.streak = (errObj.streak || 0) + 1;
+            if (errObj.streak >= 2) { errObj.sealed = true; srsNote = '错题熔炉联动：连续答对 2 次，该错题怪已永久封印！'; }
+          }
+        }
+      } else {
+        state.quizSrs[key] = { stage: 1, nextDue: todayDateStr(1) };
+        srsNote = '艾宾浩斯追踪：已自动加入「明天第 1 天」防遗忘复查队列！';
+      }
+      saveState();
 
       const fb = document.getElementById('quizFeedback');
       fb.style.display = 'block';
@@ -3099,7 +3226,7 @@
       const refLine = q.answerText ? `<div style="margin-top:4px;font-size:13.5px;"><strong>参考答案：</strong>${escapeHtml(q.answerText)}</div>` : '';
       const audioBtn = (q.type === 'voice' && q.speakPrompt)
         ? `<div style="margin-top:8px;"><button class="btn btn-soft btn-sm" type="button" onclick="speakEn('${q.speakPrompt.replace(/'/g, "\\'")}', 0.85)">听一遍标准英文发音</button></div>` : '';
-      fb.innerHTML = `<strong>${customPrefix || (ok ? '回答正确！表达非常清晰' : '差一点点，看看标准答案与口诀：')}</strong>${refLine}<div style="margin-top:4px;font-size:13.5px;">${escapeHtml(q.exp)}</div>${audioBtn}`;
+      fb.innerHTML = `<strong>${customPrefix || (ok ? '回答正确！表达非常清晰' : '差一点点，看看标准答案与口诀：')}</strong>${refLine}<div style="margin-top:4px;font-size:13.5px;">${escapeHtml(q.exp)}</div><div class="mono" style="margin-top:6px;font-size:11.5px;opacity:0.9;">${srsNote}</div>${audioBtn}`;
 
       if (ok) playXpSound();
       else document.getElementById('quizSaveErrBtn').style.display = 'inline-flex';
@@ -3163,6 +3290,7 @@
       document.getElementById('quizPlayCard').style.display = 'none';
       document.getElementById('quizSetupCard').style.display = 'block';
       document.getElementById('quizResultCard').style.display = 'block';
+      renderQuizSrsBanner();
 
       const s = quizSession.score, total = quizSession.questions.length;
       state.quizCount++;
@@ -5402,6 +5530,7 @@
       renderHeroWardrobeAndShop();
       renderLootBackpack();
       renderWordEngine();
+      renderQuizSrsBanner();
       renderWritingCards();
     }
 
